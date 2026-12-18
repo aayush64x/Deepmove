@@ -36,5 +36,7 @@ deepmove:
     mistake: 10
     blunder: 20
     decided: 97
+  insights:
+    time-zone: America/Chicago # time of day on the Insights page is counted in this zone
   analysis:
     worker-enabled: true       # the tests turn this off (see pom.xml)
