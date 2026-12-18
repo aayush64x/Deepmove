@@ -1,0 +1,59 @@
+package app.deepmove.importer;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+// Checks the HTTP handling without the network: MockRestServiceServer answers instead of Chess.com.
+class ChessComClientTest {
+
+    private MockRestServiceServer server;
+    private ChessComClient client;
+
+    @BeforeEach
+    void setUp() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://api.chess.com/pub");
+        server = MockRestServiceServer.bindTo(builder).build();
+        client = new ChessComClient(builder.build());
+    }
+
+    @Test
+    void findsPlayerUsingLowercaseNameInUrl() {
+        server.expect(requestTo("https://api.chess.com/pub/player/hikaru"))
+                .andRespond(withSuccess("{\"username\": \"Hikaru\", \"player_id\": 15448422}",
+                        MediaType.APPLICATION_JSON));
+
+        Optional<ChessComPlayer> player = client.findPlayer("HiKaRu");
+
+        assertThat(player).contains(new ChessComPlayer("Hikaru"));
+        server.verify();
+    }
+
+    @Test
+    void returnsEmptyWhenChessComAnswers404() {
+        server.expect(requestTo("https://api.chess.com/pub/player/nobody123"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        assertThat(client.findPlayer("nobody123")).isEmpty();
+    }
+
+    @Test
+    void throwsUnavailableOnServerError() {
+        server.expect(requestTo("https://api.chess.com/pub/player/hikaru"))
+                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        assertThatThrownBy(() -> client.findPlayer("hikaru"))
+                .isInstanceOf(ChessComUnavailableException.class);
+    }
+}

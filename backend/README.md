@@ -9,7 +9,7 @@ Spring Boot 4.2 (Java 21) with PostgreSQL. Database schema is managed by Flyway
 2. From this folder:
 
 ```
-./gradlew bootRun
+./mvnw spring-boot:run
 ```
 
 The API runs on http://localhost:8080. Check it with:
@@ -21,10 +21,17 @@ curl http://localhost:8080/api/health
 ## Test
 
 ```
-./gradlew test
+./mvnw test
 ```
 
 The tests use the same database as the app, so PostgreSQL must be running.
+They never call Chess.com: `ChessComClient` is replaced by a mock (or by
+`MockRestServiceServer` in `ChessComClientTest`).
+
+## Endpoints
+
+- `GET /api/health`
+- `GET /api/profile`, `PUT /api/profile` (see `docs/contracts/slice-1.md`)
 
 ## Environment variables
 
@@ -33,3 +40,6 @@ The tests use the same database as the app, so PostgreSQL must be running.
 | `DB_URL`      | `jdbc:postgresql://localhost:5432/deepmove` |
 | `DB_USER`     | `deepmove`                                  |
 | `DB_PASSWORD` | `deepmove`                                  |
+
+Chess.com settings live in `application.yml` under `deepmove.chesscom`
+(`base-url`, `user-agent`).

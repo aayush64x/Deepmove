@@ -8,3 +8,9 @@ spring:
     password: ${DB_PASSWORD:deepmove}
   flyway:
     enabled: true
+
+deepmove:
+  chesscom:
+    base-url: https://api.chess.com/pub
+    # Chess.com asks API clients to identify themselves with a descriptive User-Agent.
+    user-agent: Deepmove personal chess trainer
