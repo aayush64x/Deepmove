@@ -24,7 +24,14 @@ curl http://localhost:8080/api/health
 ./mvnw test
 ```
 
-The tests use the same database as the app, so PostgreSQL must be running.
+The tests delete rows, so they use their own database, `deepmove_test`, on the same
+PostgreSQL (`pom.xml` sets `spring.datasource.url` for them). PostgreSQL must be running.
+Docker creates `deepmove_test` when its data volume is new. If your volume is older, create it once:
+
+```
+docker compose exec postgres createdb -U deepmove deepmove_test
+```
+
 They never call Chess.com: `ChessComClient` is replaced by a mock (or by
 `MockRestServiceServer` in `ChessComClientTest`).
 

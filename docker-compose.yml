@@ -9,6 +9,7 @@ services:
       - "5432:5432"
     volumes:
       - deepmove-data:/var/lib/postgresql/data
+      - ./docker/create-test-database.sql:/docker-entrypoint-initdb.d/create-test-database.sql:ro
 
 volumes:
   deepmove-data:

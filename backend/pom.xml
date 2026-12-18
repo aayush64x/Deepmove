@@ -69,7 +69,8 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
             <!-- Tests never use the real Stockfish or the background worker, so they give the same
-                 result on every machine. StockfishIntegrationTest turns both back on for itself. -->
+                 result on every machine. StockfishIntegrationTest turns both back on for itself.
+                 Tests delete rows, so they use their own database and never touch your real games. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
@@ -77,6 +78,7 @@
                     <systemPropertyVariables>
                         <deepmove.engine.path>stockfish-disabled-in-tests</deepmove.engine.path>
                         <deepmove.analysis.worker-enabled>false</deepmove.analysis.worker-enabled>
+                        <spring.datasource.url>jdbc:postgresql://localhost:5432/deepmove_test</spring.datasource.url>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
