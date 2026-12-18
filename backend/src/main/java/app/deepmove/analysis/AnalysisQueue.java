@@ -13,7 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 //
 // Job status:  queued -> running -> done
 //                           \-> queued again (failed, attempts left) or failed (no attempts left)
-// The game's `analysis_status` follows along: queued, analyzing, analyzed, failed.
+//               queued or running -> cancelled (POST /api/analysis/cancel)
+// The game's `analysis_status` follows along: queued, analyzing, analyzed, failed
+// (and back to not_analyzed when its job is cancelled).
 @Repository
 public class AnalysisQueue {
 
@@ -82,16 +84,24 @@ public class AnalysisQueue {
     }
 
     // The game's own status is set to 'analyzed' by the analyzer, together with the move labels.
+    // A job cancelled meanwhile stays cancelled.
     public void markDone(AnalysisJob job) {
         jdbcTemplate.update("""
                 UPDATE analysis_jobs SET status = 'done', finished_at = now(), last_error = NULL
-                WHERE id = ?
+                WHERE id = ? AND status = 'running'
                 """, job.id());
     }
 
     // Puts the job back in the queue, or gives up after MAX_ATTEMPTS.
+    // A job cancelled meanwhile stays cancelled: it is never queued again.
     @Transactional
     public void markFailed(AnalysisJob job, String error) {
+        List<Long> stillRunning = jdbcTemplate.queryForList(
+                "SELECT id FROM analysis_jobs WHERE id = ? AND status = 'running' FOR UPDATE",
+                Long.class, job.id());
+        if (stillRunning.isEmpty()) {
+            return;
+        }
         String shortError = error == null ? "unknown error" : error;
         if (shortError.length() > MAX_ERROR_LENGTH) {
             shortError = shortError.substring(0, MAX_ERROR_LENGTH);
@@ -137,6 +147,31 @@ public class AnalysisQueue {
                 UPDATE analysis_jobs SET status = 'queued', locked_at = NULL
                 WHERE status = 'running'
                 """);
+    }
+
+    // Cancels every queued and running job; their games go back to 'not_analyzed'.
+    // Position evals already stored are kept, so a later analysis of the same game resumes.
+    // Returns the cancelled jobs; the running ones still have to be stopped by the worker.
+    @Transactional
+    public List<CancelledJob> cancelAll() {
+        List<CancelledJob> jobs = jdbcTemplate.query("""
+                SELECT id, game_id, status FROM analysis_jobs
+                WHERE status IN ('queued', 'running')
+                FOR UPDATE
+                """,
+                (resultSet, rowNumber) -> new CancelledJob(
+                        resultSet.getLong("id"),
+                        resultSet.getLong("game_id"),
+                        resultSet.getString("status").equals("running")));
+        for (CancelledJob job : jobs) {
+            jdbcTemplate.update(
+                    "UPDATE analysis_jobs SET status = 'cancelled', finished_at = now() WHERE id = ?", job.id());
+            jdbcTemplate.update("UPDATE games SET analysis_status = 'not_analyzed' WHERE id = ?", job.gameId());
+        }
+        return jobs;
+    }
+
+    public record CancelledJob(long id, long gameId, boolean wasRunning) {
     }
 
     public long countQueued() {

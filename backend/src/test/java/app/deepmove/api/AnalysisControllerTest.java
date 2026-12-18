@@ -93,6 +93,22 @@ class AnalysisControllerTest {
     }
 
     @Test
+    void cancelReturnsHowManyGamesWereCancelled() throws Exception {
+        mockMvc.perform(post("/api/analysis/queue-unanalyzed")).andExpect(status().isAccepted());
+        // Cancelling needs no engine.
+        engineIsAvailable(false);
+
+        mockMvc.perform(post("/api/analysis/cancel"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cancelled").value(2));
+
+        mockMvc.perform(get("/api/games/" + whiteGameId))
+                .andExpect(jsonPath("$.analysisStatus").value("not_analyzed"));
+        mockMvc.perform(post("/api/analysis/cancel"))
+                .andExpect(jsonPath("$.cancelled").value(0));
+    }
+
+    @Test
     void requestingAnUnknownGameIsNotFound() throws Exception {
         mockMvc.perform(post("/api/games/999999/analysis"))
                 .andExpect(status().isNotFound())

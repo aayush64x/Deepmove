@@ -1,5 +1,7 @@
 package app.deepmove.analysis;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -14,11 +16,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import app.deepmove.engine.EnginePool;
 import app.deepmove.engine.EngineSettings;
+import app.deepmove.engine.UciEngine;
 import app.deepmove.importer.ChessComClient;
 import app.deepmove.importer.ChessComFixtures;
 import app.deepmove.importer.GameImporter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 // Runs against the local Postgres. The engine pool is a mock, so nothing here starts Stockfish.
 @SpringBootTest
@@ -41,6 +49,16 @@ class AnalysisQueueTest {
 
     @Autowired
     private TransactionTemplate transactionTemplate;
+
+    @Autowired
+    private AnalysisService analysisService;
+
+    @Autowired
+    private AnalysisWorker worker;
+
+    // Stands in for Stockfish in the cancel test: it only reports progress.
+    @MockitoBean
+    private GameAnalyzer gameAnalyzer;
 
     @MockitoBean
     private ChessComClient chessComClient;
@@ -182,6 +200,82 @@ class AnalysisQueueTest {
         assertThat(gameStatus(interrupted.gameId())).isEqualTo("queued");
         assertThat(jobStatus(outOfAttempts.id())).isEqualTo("failed");
         assertThat(gameStatus(outOfAttempts.gameId())).isEqualTo("failed");
+    }
+
+    @Test
+    void cancelAllCancelsQueuedAndRunningJobs() {
+        queue.enqueue(firstGameId, configId);
+        queue.enqueue(secondGameId, configId);
+        AnalysisJob running = queue.claimNext(configId).orElseThrow();
+
+        List<AnalysisQueue.CancelledJob> cancelled = queue.cancelAll();
+
+        assertThat(cancelled).hasSize(2);
+        assertThat(cancelled).filteredOn(AnalysisQueue.CancelledJob::wasRunning)
+                .extracting(AnalysisQueue.CancelledJob::id)
+                .containsExactly(running.id());
+        assertThat(gameStatus(firstGameId)).isEqualTo("not_analyzed");
+        assertThat(gameStatus(secondGameId)).isEqualTo("not_analyzed");
+        assertThat(queue.countQueued()).isZero();
+        assertThat(queue.claimNext(configId)).isEmpty();
+        // A cancelled game can be queued again.
+        assertThat(queue.enqueue(firstGameId, configId)).isTrue();
+    }
+
+    @Test
+    void cancelAllLeavesAnalyzedGamesAlone() {
+        queue.enqueue(firstGameId, configId);
+        queue.markDone(queue.claimNext(configId).orElseThrow());
+        jdbcTemplate.update("UPDATE games SET analysis_status = 'analyzed' WHERE id = ?", firstGameId);
+
+        assertThat(queue.cancelAll()).isEmpty();
+
+        assertThat(gameStatus(firstGameId)).isEqualTo("analyzed");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT status FROM analysis_jobs WHERE game_id = ?", String.class, firstGameId)).isEqualTo("done");
+    }
+
+    @Test
+    void aCancelledJobIsNeverQueuedAgainOrMarkedDone() {
+        queue.enqueue(firstGameId, configId);
+        AnalysisJob job = queue.claimNext(configId).orElseThrow();
+        queue.cancelAll();
+
+        // The worker finishing or failing after the cancel changes nothing.
+        queue.markFailed(job, "Engine did not answer in time");
+        queue.markDone(job);
+
+        assertThat(jobStatus(job.id())).isEqualTo("cancelled");
+        assertThat(gameStatus(firstGameId)).isEqualTo("not_analyzed");
+        assertThat(queue.countQueued()).isZero();
+    }
+
+    @Test
+    void cancelStopsARunningJobAfterItsCurrentPosition() {
+        queue.enqueue(firstGameId, configId);
+        AnalysisJob job = queue.claimNext(configId).orElseThrow();
+        UciEngine engine = mock(UciEngine.class);
+        List<Integer> positionsAnalyzed = new ArrayList<>();
+        doAnswer(invocation -> {
+            ProgressListener progress = invocation.getArgument(3);
+            for (int ply = 0; ply < 10; ply++) {
+                positionsAnalyzed.add(ply);
+                progress.update(ply, 10);
+                if (ply == 2) {
+                    assertThat(analysisService.cancelAll()).isEqualTo(1);
+                }
+            }
+            return null;
+        }).when(gameAnalyzer).analyze(anyLong(), anyLong(), any(), any());
+
+        worker.runJob(job, configId, engine);
+
+        // Position 3 was being analyzed when the cancel came; nothing after it.
+        assertThat(positionsAnalyzed).containsExactly(0, 1, 2, 3);
+        assertThat(jobStatus(job.id())).isEqualTo("cancelled");
+        assertThat(gameStatus(firstGameId)).isEqualTo("not_analyzed");
+        assertThat(worker.getRunningGames()).isEmpty();
+        verify(enginePool).release(engine);
     }
 
     private long gameId(String uuid) {

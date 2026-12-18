@@ -36,6 +36,11 @@ public class AnalysisController {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(new QueueUnanalyzedResponse(queued));
     }
 
+    @PostMapping("/analysis/cancel")
+    public CancelAnalysisResponse cancel() {
+        return new CancelAnalysisResponse(analysisService.cancelAll());
+    }
+
     @GetMapping("/analysis/status")
     public AnalysisStatus getStatus() {
         return analysisService.getStatus();

@@ -27,6 +27,13 @@ An already analyzed game is analyzed again only if the engine settings changed; 
 
 Queues every game whose status is `not_analyzed` or `failed`. `202` `{ "queued": 18 }`.
 
+## POST /api/analysis/cancel
+
+Cancels every queued game and stops the game being analyzed after the position it is on.
+Those games go back to `not_analyzed`; position evals already stored are kept, so analyzing them
+later resumes where it stopped. Analyzed games are not touched. Their jobs get the status `cancelled`.
+`200` `{ "cancelled": 14 }` (number of games). Works without the engine (never `503`).
+
 ## GET /api/analysis/status
 
 ```json

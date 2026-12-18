@@ -505,6 +505,13 @@ svg:focus-visible {
   border-left: 1px solid var(--border);
 }
 
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .action-row-title {
   font-size: 0.8rem;
   font-weight: 600;

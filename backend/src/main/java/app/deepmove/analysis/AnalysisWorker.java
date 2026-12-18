@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -39,6 +40,8 @@ public class AnalysisWorker {
     // One thread per engine: a job only starts when it has an engine, so this is always enough.
     private final ExecutorService executor;
     private final Map<Long, AnalysisProgress> runningGames = new ConcurrentHashMap<>();
+    // Running jobs that were cancelled: each stops after the position it is on.
+    private final Set<Long> jobsToStop = ConcurrentHashMap.newKeySet();
 
     public AnalysisWorker(
             AnalysisQueue queue,
@@ -94,29 +97,46 @@ public class AnalysisWorker {
         return running;
     }
 
+    // Asks running jobs to stop after their current position (their rows are already cancelled).
+    public void stopJobs(List<Long> jobIds) {
+        jobsToStop.addAll(jobIds);
+    }
+
     @PreDestroy
     void stopExecutor() {
         executor.shutdownNow();
     }
 
     // Runs on an executor thread. Every outcome gives the engine back and clears the progress entry.
-    private void runJob(AnalysisJob job, long configId, UciEngine engine) {
+    // Package-private for tests.
+    void runJob(AnalysisJob job, long configId, UciEngine engine) {
         long gameId = job.gameId();
         try {
             runningGames.put(gameId, new AnalysisProgress(gameId, 0, 0));
             long startedAt = System.currentTimeMillis();
 
-            gameAnalyzer.analyze(gameId, configId, engine, (pliesDone, pliesTotal) ->
-                    runningGames.put(gameId, new AnalysisProgress(gameId, pliesDone, pliesTotal)));
+            gameAnalyzer.analyze(gameId, configId, engine, (pliesDone, pliesTotal) -> {
+                if (jobsToStop.contains(job.id())) {
+                    throw new AnalysisCancelledException();
+                }
+                runningGames.put(gameId, new AnalysisProgress(gameId, pliesDone, pliesTotal));
+            });
 
             queue.markDone(job);
             log.info("Analyzed game {} in {} ms", gameId, System.currentTimeMillis() - startedAt);
+        } catch (AnalysisCancelledException e) {
+            log.info("Stopped the analysis of game {}: cancelled", gameId);
         } catch (Exception e) {
             log.warn("Analysis of game {} failed", gameId, e);
             queue.markFailed(job, e.getMessage());
         } finally {
+            jobsToStop.remove(job.id());
             runningGames.remove(gameId);
             enginePool.release(engine);
         }
+    }
+
+    // Thrown from the progress callback to leave GameAnalyzer when the job was cancelled.
+    private static class AnalysisCancelledException extends RuntimeException {
     }
 }

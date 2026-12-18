@@ -5,9 +5,11 @@ import {
   hasWork,
   useAnalysisStatus,
   useAnalyzeGame,
+  useCancelAnalysis,
   useQueueUnanalyzed,
   type EngineStatus,
 } from '../api/analysis.ts'
+import { CancelAnalysisButton, CancelResult } from '../components/CancelAnalysis.tsx'
 import { gamesPageSize, needsAnalysis, useGames, type GameSummary, type PlayerMistakes } from '../api/games.ts'
 import { useProfile } from '../api/profile.ts'
 import { useStartSync, useSyncStatus, type SyncStatus } from '../api/sync.ts'
@@ -152,23 +154,31 @@ function SyncStatusLine({ status, hasGames }: { status: SyncStatus | undefined; 
 function AnalysisControls({ nothingToAnalyze }: { nothingToAnalyze: boolean }) {
   const { data: status } = useAnalysisStatus()
   const queueUnanalyzed = useQueueUnanalyzed()
+  const cancelAnalysis = useCancelAnalysis()
   const engineAvailable = status?.engineAvailable ?? false
   const working = hasWork(status)
 
   return (
     <>
-      <Button
-        busy={queueUnanalyzed.isPending || working}
-        onClick={() => queueUnanalyzed.mutate()}
-        disabled={!engineAvailable || nothingToAnalyze}
-      >
-        {working ? 'Analyzing…' : 'Analyze all games'}
-      </Button>
+      <div className="button-row">
+        <Button
+          busy={queueUnanalyzed.isPending || working}
+          onClick={() => {
+            cancelAnalysis.reset()
+            queueUnanalyzed.mutate()
+          }}
+          disabled={!engineAvailable || nothingToAnalyze}
+        >
+          {working ? 'Analyzing…' : 'Analyze all games'}
+        </Button>
+        {working && <CancelAnalysisButton mutation={cancelAnalysis} />}
+      </div>
       {queueUnanalyzed.isError ? (
         <Notice tone="error">Could not queue games: {queueUnanalyzed.error.message}</Notice>
       ) : (
         status && <EngineStatusLine status={status} nothingToAnalyze={nothingToAnalyze} />
       )}
+      <CancelResult mutation={cancelAnalysis} />
     </>
   )
 }

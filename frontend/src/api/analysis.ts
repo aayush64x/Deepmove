@@ -94,3 +94,15 @@ export function useQueueUnanalyzed() {
     },
   })
 }
+
+// Cancels every queued game and stops the one being analyzed. Games already analyzed are kept.
+export function useCancelAnalysis() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => sendJson<{ cancelled: number }>('POST', '/api/analysis/cancel', {}),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: statusKey })
+      queryClient.invalidateQueries({ queryKey: ['games'] })
+    },
+  })
+}

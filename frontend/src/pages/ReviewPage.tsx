@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Chessboard } from 'react-chessboard'
-import { engineUnavailableMessage, useAnalysisStatus, useAnalyzeGame } from '../api/analysis.ts'
+import { engineUnavailableMessage, useAnalysisStatus, useAnalyzeGame, useCancelAnalysis } from '../api/analysis.ts'
 import { isAnalysisPending, useGame, type Color, type GameDetail, type Ply } from '../api/games.ts'
 import AnalysisPanel from '../components/AnalysisPanel.tsx'
+import { CancelAnalysisButton, CancelResult } from '../components/CancelAnalysis.tsx'
 import EvalBar from '../components/EvalBar.tsx'
 import EvalGraph from '../components/EvalGraph.tsx'
 import { isBadMove, isMistakeOrBlunder, labelMarkers } from '../evaluation.ts'
@@ -222,6 +223,7 @@ function clampPly(ply: number, lastPly: number): number {
 function AnalyzeGame({ game }: { game: GameDetail }) {
   const { data: status } = useAnalysisStatus()
   const analyzeGame = useAnalyzeGame(game.id)
+  const cancelAnalysis = useCancelAnalysis()
   const pending = isAnalysisPending(game.analysisStatus)
   const engineAvailable = status?.engineAvailable ?? true
   const running = status?.running.find((runningGame) => runningGame.gameId === game.id)
@@ -230,6 +232,9 @@ function AnalyzeGame({ game }: { game: GameDetail }) {
   function describeProgress() {
     if (!engineAvailable) {
       return <Notice tone="error">{engineUnavailableMessage}</Notice>
+    }
+    if (cancelAnalysis.isSuccess || cancelAnalysis.isError) {
+      return <CancelResult mutation={cancelAnalysis} />
     }
     if (analyzeGame.isError) {
       return <Notice tone="error">Could not start the analysis: {analyzeGame.error.message}</Notice>
@@ -266,14 +271,20 @@ function AnalyzeGame({ game }: { game: GameDetail }) {
         <strong>This game is not analyzed yet</strong>
         {describeProgress()}
       </div>
-      <Button
-        variant="primary"
-        onClick={() => analyzeGame.mutate()}
-        busy={pending || analyzeGame.isPending}
-        disabled={!engineAvailable}
-      >
-        {buttonLabel()}
-      </Button>
+      <div className="button-row">
+        {pending && <CancelAnalysisButton mutation={cancelAnalysis} label="Cancel all analysis" />}
+        <Button
+          variant="primary"
+          onClick={() => {
+            cancelAnalysis.reset()
+            analyzeGame.mutate()
+          }}
+          busy={pending || analyzeGame.isPending}
+          disabled={!engineAvailable}
+        >
+          {buttonLabel()}
+        </Button>
+      </div>
     </div>
   )
 }

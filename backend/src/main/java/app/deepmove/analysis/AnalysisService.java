@@ -74,6 +74,16 @@ public class AnalysisService {
         return queuedCount;
     }
 
+    // Cancels all queued and running analysis. Works without the engine. Returns how many games were cancelled.
+    public int cancelAll() {
+        List<AnalysisQueue.CancelledJob> cancelled = queue.cancelAll();
+        worker.stopJobs(cancelled.stream()
+                .filter(AnalysisQueue.CancelledJob::wasRunning)
+                .map(AnalysisQueue.CancelledJob::id)
+                .toList());
+        return cancelled.size();
+    }
+
     // Tries to start Stockfish if it is not running yet, like the analysis endpoints do.
     public boolean isEngineAvailable() {
         return enginePool.ensureAvailable();
