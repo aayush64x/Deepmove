@@ -16,7 +16,7 @@ games end. Built only from imported games and the stored analysis; nothing new i
     { "color": "black", "...": "..." }
   ],
   "byOpening": [
-    { "opening": "Caro Kann Defense Advance Variation", "games": 3, "wins": 1, "losses": 2, "draws": 0,
+    { "opening": "Caro Kann Defense", "games": 3, "wins": 1, "losses": 2, "draws": 0,
       "winRate": 33.3, "analyzedGames": 3, "averageWinLossPerMove": 6.1 },
     { "opening": "Other", "...": "..." }
   ],
@@ -53,8 +53,9 @@ Which data counts:
 Sections:
 
 - `byColor`: always `white` then `black`, also with 0 games.
-- `byOpening`: grouped by `games.opening_name`. Openings with fewer than 2 games, and games without
-  an opening name, are grouped under `"Other"`. Sorted by games played (most first, then by name);
+- `byOpening`: grouped by `games.opening_family` (see openings.md: "Caro Kann Defense", not
+  "Caro Kann Defense 2.Nf3 d5 3.d3"). Families with fewer than 2 games, and games without an opening
+  name, are grouped under `"Other"`. Sorted by games played (most first, then by name);
   `"Other"` is always last and is left out when empty. `averageWinLossPerMove` = average win % lost
   per player move over the group's analyzed games.
 - `byPhase`: always `opening`, `middlegame`, `endgame`. A move's phase:
@@ -79,4 +80,4 @@ Empty database: `gamesTotal` and `gamesAnalyzed` 0, the fixed rows with zeros an
 - `/insights` page in the nav. One section per group, each with a one-line takeaway computed from the
   numbers (for example "Most of your blunders happen in the middlegame"), a table and small bars.
 - Empty states when no games are imported or none is analyzed yet.
-- Opening rows do not link to the games list yet: `GET /api/games` has no opening filter.
+- Opening rows link to the games list filtered by `openingFamily` (see openings.md); "Other" does not.
