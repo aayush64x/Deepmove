@@ -73,6 +73,8 @@ Errors:
   Slice 2).
 - `503` `{ "error": "engine_busy", "message": "The engine is busy analyzing games. Try again in a moment." }`:
   no engine became free within 15 seconds (all of them are analyzing games).
+- `503` `{ "error": "engine_error", "message": "Stockfish stopped while checking your move. Please try again." }`:
+  Stockfish crashed or timed out during the check. The engine restarts itself; nothing is stored.
 
 Every successful check is stored.
 

@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import app.deepmove.analysis.AnalysisConfigRepository;
+import app.deepmove.engine.EngineException;
 import app.deepmove.engine.EnginePool;
 import app.deepmove.engine.EngineSettings;
 import app.deepmove.engine.Eval;
@@ -204,14 +205,12 @@ class PracticeControllerTest {
     }
 
     @Test
-    void theEngineIsGivenBackWhenItFails() throws Exception {
-        when(engine.analyse(anyString(), anyInt())).thenThrow(new RuntimeException("engine crashed"));
+    void anEngineCrashIsAClearErrorAndTheEngineIsGivenBack() throws Exception {
+        when(engine.analyse(anyString(), anyInt())).thenThrow(new EngineException("engine crashed"));
 
-        try {
-            check(game2, 3, "b1c3");
-        } catch (Exception e) {
-            // MockMvc rethrows the unhandled exception; what matters is the release below.
-        }
+        check(game2, 3, "b1c3")
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.error").value("engine_error"));
         verify(enginePool).release(engine);
         assertThat(attempts()).isEmpty();
     }

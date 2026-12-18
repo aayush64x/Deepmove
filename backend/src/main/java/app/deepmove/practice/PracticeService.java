@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import app.deepmove.api.ApiException;
 import app.deepmove.classification.ClassifierSettings;
 import app.deepmove.engine.Eval;
+import app.deepmove.engine.EngineException;
 import app.deepmove.engine.EnginePool;
 import app.deepmove.engine.UciEngine;
 import io.github.wolfraam.chessgame.ChessGame;
@@ -110,6 +111,11 @@ public class PracticeService {
         }
         try {
             return engine.analyse(boardAfter.getFen(), CHECK_DEPTH).eval();
+        } catch (EngineException e) {
+            // UciEngine restarts a crashed or stuck process itself, so the engine can go back to the pool
+            // and the next check will most likely work.
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "engine_error",
+                    "Stockfish stopped while checking your move. Please try again.");
         } finally {
             enginePool.release(engine);
         }
