@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import app.deepmove.classification.ClassifierSettings;
+import app.deepmove.weaknesses.MotifDetector;
 
 // Practice positions: the player's own moves labelled mistake or blunder in a game's current analysis
 // (the game's analysis config and the current classifier version, as in SummaryRepository).
@@ -37,14 +38,25 @@ public class PracticeRepository {
         this.classifierVersion = classifierSettings.version();
     }
 
-    // Most recently played games first; within a game, in ply order.
-    public List<PracticePosition> findPositions(int limit) {
+    // Most recently played games first; within a game, in ply order. `motif` (or null for all)
+    // keeps only the moves with that tactical motif. The motifs themselves are added by the service.
+    public List<PracticePosition> findPositions(int limit, String motif) {
+        String motifFilter = motif == null ? "" : """
+                  AND EXISTS (
+                      SELECT 1 FROM move_motifs mm
+                      WHERE mm.game_id = ma.game_id AND mm.ply = ma.ply AND mm.config_id = ma.config_id
+                        AND mm.classifier_version = ma.classifier_version AND mm.detector_version = ?
+                        AND mm.motif = ?)
+                """;
+        Object[] arguments = motif == null
+                ? new Object[] {classifierVersion, limit}
+                : new Object[] {classifierVersion, MotifDetector.VERSION, motif, limit};
         return jdbcTemplate.query("""
                 SELECT g.id AS game_id, ma.ply, m.fen_before, g.player_color, m.san, ma.label, ma.win_loss,
                        before_eval.pv_san, g.played_at,
                        CASE WHEN g.player_color = 'white' THEN g.black_username ELSE g.white_username END
                            AS opponent_username
-                """ + PRACTICE_MOVES + """
+                """ + PRACTICE_MOVES + motifFilter + """
                 ORDER BY g.played_at DESC, g.id DESC, ma.ply
                 LIMIT ?
                 """,
@@ -58,8 +70,9 @@ public class PracticeRepository {
                         resultSet.getDouble("win_loss"),
                         firstMove(resultSet.getString("pv_san")),
                         resultSet.getObject("played_at", OffsetDateTime.class).toInstant(),
-                        resultSet.getString("opponent_username")),
-                classifierVersion, limit);
+                        resultSet.getString("opponent_username"),
+                        List.of()),
+                arguments);
     }
 
     // Empty when the game or ply does not exist or that move is not a practice position.

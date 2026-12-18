@@ -7,6 +7,7 @@ import java.sql.Timestamp;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,6 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 import app.deepmove.classification.ClassifierSettings;
 import app.deepmove.engine.Eval;
 import app.deepmove.pgn.ParsedPly;
+import app.deepmove.weaknesses.MotifRepository;
+import app.deepmove.weaknesses.MoveMotif;
+import app.deepmove.weaknesses.PlyKey;
 
 // Reads and writes the `games` and `moves` tables.
 // The app has a single player, so the list shows every game in the table.
@@ -67,10 +71,13 @@ public class GameRepository {
             """;
 
     private final JdbcTemplate jdbcTemplate;
+    private final MotifRepository motifRepository;
     private final int classifierVersion;
 
-    public GameRepository(JdbcTemplate jdbcTemplate, ClassifierSettings classifierSettings) {
+    public GameRepository(JdbcTemplate jdbcTemplate, ClassifierSettings classifierSettings,
+            MotifRepository motifRepository) {
         this.jdbcTemplate = jdbcTemplate;
+        this.motifRepository = motifRepository;
         // Labels are read for the current classifier version only (see POST /api/analysis/reclassify).
         this.classifierVersion = classifierSettings.version();
     }
@@ -175,7 +182,17 @@ public class GameRepository {
                 (resultSet, rowNumber) -> mapPly(resultSet),
                 classifierVersion, gameId);
 
-        return Optional.of(GameDetail.of(summaries.get(0), initialFen, findInitialEval(gameId), plies));
+        return Optional.of(GameDetail.of(summaries.get(0), initialFen, findInitialEval(gameId), withMotifs(gameId, plies)));
+    }
+
+    // Adds the tactical motifs to the analyzed plies.
+    private List<GamePly> withMotifs(long gameId, List<GamePly> plies) {
+        Map<PlyKey, List<MoveMotif>> motifs = motifRepository.findMotifs(List.of(gameId));
+        return plies.stream()
+                .map(ply -> ply.analysis() == null ? ply : new GamePly(ply.ply(), ply.color(), ply.san(), ply.uci(),
+                        ply.fenAfter(), ply.clockMs(),
+                        ply.analysis().withMotifs(motifs.getOrDefault(new PlyKey(gameId, ply.ply()), List.of()))))
+                .toList();
     }
 
     // The eval of position 0 (the start position) from the game's current analysis, or null.
@@ -238,7 +255,8 @@ public class GameRepository {
                 resultSet.getDouble("win_after"),
                 resultSet.getDouble("win_loss"),
                 label,
-                flags);
+                flags,
+                List.of());
     }
 
     // The table stores white and black; the API speaks of the player and the opponent.

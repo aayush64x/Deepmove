@@ -38,8 +38,16 @@ Confidence (`confirmed` or `possible`), per finding:
   engine mate is not something a player can be expected to see).
 - `allowed_pin`: always `possible`.
 
-One move can have several motifs. To avoid counting the same idea twice: `allowed_fork` wins over
-`hanging_piece` for the same reply, and `missed_fork` wins over `missed_capture`.
+One move can have several motifs. To avoid counting the same idea twice:
+
+- `allowed_fork` wins over `hanging_piece` for the same reply, and `missed_fork` over `missed_capture`.
+- A move with `allowed_mate` gets no `hanging_piece`, `allowed_fork` or `allowed_pin` (the material
+  lost on the way to mate does not matter); one with `missed_mate` gets no `missed_fork` or
+  `missed_capture`.
+- No `missed_capture` when the played move captured on the same square (the piece was taken, just
+  with another piece).
+- A pin to the queen counts only when the pinner is a bishop or rook (a queen "pinning" to the queen
+  only offers a trade).
 
 Only the player's own moves labelled `mistake` or `blunder` are checked, in the game's current
 analysis (the game's analysis config and the current classifier version, as in `GET /api/summary`).

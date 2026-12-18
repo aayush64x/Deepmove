@@ -25,10 +25,11 @@ public class PracticeController {
         this.practiceService = practiceService;
     }
 
-    // `limit` above 100 is treated as 100.
+    // `limit` above 100 is treated as 100. `motif` keeps only positions with that tactical motif.
     @GetMapping("/positions")
-    public List<PracticePosition> getPositions(@RequestParam(defaultValue = "20") int limit) {
-        return practiceService.findPositions(limit);
+    public List<PracticePosition> getPositions(@RequestParam(defaultValue = "20") int limit,
+            @RequestParam(required = false) String motif) {
+        return practiceService.findPositions(limit, motif);
     }
 
     @PostMapping("/check")

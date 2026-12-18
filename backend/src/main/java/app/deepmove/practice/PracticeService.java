@@ -2,6 +2,7 @@ package app.deepmove.practice;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,10 @@ import app.deepmove.engine.Eval;
 import app.deepmove.engine.EngineException;
 import app.deepmove.engine.EnginePool;
 import app.deepmove.engine.UciEngine;
+import app.deepmove.weaknesses.MotifRepository;
+import app.deepmove.weaknesses.Motifs;
+import app.deepmove.weaknesses.MoveMotif;
+import app.deepmove.weaknesses.PlyKey;
 import io.github.wolfraam.chessgame.ChessGame;
 import io.github.wolfraam.chessgame.move.Move;
 import io.github.wolfraam.chessgame.notation.NotationType;
@@ -32,17 +37,29 @@ public class PracticeService {
     private final PracticeRepository practiceRepository;
     private final EnginePool enginePool;
     private final ClassifierSettings classifierSettings;
+    private final MotifRepository motifRepository;
 
     public PracticeService(PracticeRepository practiceRepository, EnginePool enginePool,
-            ClassifierSettings classifierSettings) {
+            ClassifierSettings classifierSettings, MotifRepository motifRepository) {
         this.practiceRepository = practiceRepository;
         this.enginePool = enginePool;
         this.classifierSettings = classifierSettings;
+        this.motifRepository = motifRepository;
     }
 
-    public List<PracticePosition> findPositions(int limit) {
+    // `motif` is null for all positions, or one of the motif ids.
+    public List<PracticePosition> findPositions(int limit, String motif) {
+        if (motif != null && !Motifs.ALL.contains(motif)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "unknown_motif", "Unknown motif: " + motif);
+        }
         int clamped = Math.max(1, Math.min(limit, MAX_LIMIT));
-        return practiceRepository.findPositions(clamped);
+        List<PracticePosition> positions = practiceRepository.findPositions(clamped, motif);
+        Map<PlyKey, List<MoveMotif>> motifs = motifRepository.findMotifs(
+                positions.stream().map(PracticePosition::gameId).distinct().toList());
+        return positions.stream()
+                .map(position -> position.withMotifs(
+                        motifs.getOrDefault(new PlyKey(position.gameId(), position.ply()), List.of())))
+                .toList();
     }
 
     public PracticeCheckResponse check(PracticeCheckRequest request) {
