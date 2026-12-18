@@ -7,6 +7,7 @@ import AnalysisPanel from '../components/AnalysisPanel.tsx'
 import EvalBar from '../components/EvalBar.tsx'
 import EvalGraph from '../components/EvalGraph.tsx'
 import { isBadMove, isMistakeOrBlunder, labelMarkers } from '../evaluation.ts'
+import { Button, ErrorBox, Loading, Notice } from '../components/ui.tsx'
 import { describeEnding, formatClock, formatDate, formatRating } from '../format.ts'
 
 const bestMoveArrowColor = 'rgba(0, 130, 200, 0.8)'
@@ -16,13 +17,13 @@ export default function ReviewPage() {
   const { data: game, isPending, isError, error } = useGame(id)
 
   if (isPending) {
-    return <p>Loading game…</p>
+    return <Loading label="Loading game…" />
   }
   if (isError) {
     return (
       <section>
-        <p className="error">{error.message}</p>
-        <Link to="/">Back to games</Link>
+        <BackLink />
+        <ErrorBox title="Could not open this game" message={error.message} />
       </section>
     )
   }
@@ -64,8 +65,8 @@ function GameReplay({ game }: { game: GameDetail }) {
 
   return (
     <section>
+      <BackLink />
       <GameHeader game={game} />
-      {isAnalyzed ? <EvalGraph game={game} selectedPly={selectedPly} onSelect={goTo} /> : <AnalyzeGame game={game} />}
       <div className="review">
         <div className="board-column">
           <div className="board-row">
@@ -83,51 +84,129 @@ function GameReplay({ game }: { game: GameDetail }) {
               />
             </div>
           </div>
-          <div className="board-buttons">
-            <button type="button" onClick={() => goTo(0)} title="Start (Home)">
-              |&lt;
-            </button>
-            <button type="button" onClick={() => goTo(selectedPly - 1)} title="Previous (←)">
-              &lt;
-            </button>
-            <button type="button" onClick={() => goTo(selectedPly + 1)} title="Next (→)">
-              &gt;
-            </button>
-            <button type="button" onClick={() => goTo(lastPly)} title="End (End)">
-              &gt;|
-            </button>
+          <div className="board-controls">
+            <Button
+              className="icon-button"
+              onClick={() => goTo(0)}
+              disabled={selectedPly === 0}
+              aria-label="First move"
+              title="First move (Home)"
+            >
+              <Icon path="M11 17l-5-5 5-5M18 17l-5-5 5-5" />
+            </Button>
+            <Button
+              className="icon-button"
+              onClick={() => goTo(selectedPly - 1)}
+              disabled={selectedPly === 0}
+              aria-label="Previous move"
+              title="Previous move (←)"
+            >
+              <Icon path="M15 18l-6-6 6-6" />
+            </Button>
+            <Button
+              className="icon-button"
+              onClick={() => goTo(selectedPly + 1)}
+              disabled={selectedPly === lastPly}
+              aria-label="Next move"
+              title="Next move (→)"
+            >
+              <Icon path="M9 18l6-6-6-6" />
+            </Button>
+            <Button
+              className="icon-button"
+              onClick={() => goTo(lastPly)}
+              disabled={selectedPly === lastPly}
+              aria-label="Last move"
+              title="Last move (End)"
+            >
+              <Icon path="M13 17l5-5-5-5M6 17l5-5-5-5" />
+            </Button>
+            {isAnalyzed && (
+              <>
+                <span className="board-controls-divider" aria-hidden="true" />
+                <Button
+                  size="small"
+                  variant="ghost"
+                  onClick={() => previousMistake !== undefined && goTo(previousMistake)}
+                  disabled={previousMistake === undefined}
+                  title="Previous mistake (P)"
+                >
+                  Previous mistake
+                </Button>
+                <Button
+                  size="small"
+                  variant="ghost"
+                  onClick={() => nextMistake !== undefined && goTo(nextMistake)}
+                  disabled={nextMistake === undefined}
+                  title="Next mistake (N)"
+                >
+                  Next mistake
+                </Button>
+              </>
+            )}
           </div>
-          {isAnalyzed && (
-            <div className="board-buttons">
-              <button
-                type="button"
-                onClick={() => previousMistake !== undefined && goTo(previousMistake)}
-                disabled={previousMistake === undefined}
-              >
-                Previous mistake
-              </button>
-              <button
-                type="button"
-                onClick={() => nextMistake !== undefined && goTo(nextMistake)}
-                disabled={nextMistake === undefined}
-              >
-                Next mistake
-              </button>
-            </div>
-          )}
-          <p className="key-hint">
-            Keys: ← → step through moves{isAnalyzed && ', N / P next / previous mistake'}
-          </p>
-          {move?.clockMs != null && (
-            <p className="clock">
-              Clock after {move.san}: {formatClock(move.clockMs)}
-            </p>
-          )}
-          <AnalysisPanel ply={move} playerColor={game.playerColor} />
+          <div className="board-footer">
+            <span>
+              <kbd>←</kbd> <kbd>→</kbd> step
+              {isAnalyzed && (
+                <>
+                  {' '}
+                  · <kbd>N</kbd> <kbd>P</kbd> next / previous mistake
+                </>
+              )}
+            </span>
+            {move?.clockMs != null && (
+              <span className="number">
+                Clock after {move.san}: {formatClock(move.clockMs)}
+              </span>
+            )}
+          </div>
         </div>
-        <MoveList plies={game.plies} playerColor={game.playerColor} selectedPly={selectedPly} onSelect={goTo} />
+        <div className="side-column">
+          {isAnalyzed ? (
+            <div className="card eval-graph-card">
+              <EvalGraph game={game} selectedPly={selectedPly} onSelect={goTo} />
+              <p className="eval-graph-legend">
+                <span>White's chances over the game. Click to jump.</span>
+                <span>
+                  <span className="legend-dot" aria-hidden="true" />
+                  Your blunders
+                </span>
+              </p>
+            </div>
+          ) : (
+            <AnalyzeGame game={game} />
+          )}
+          {isAnalyzed && <AnalysisPanel ply={move} playerColor={game.playerColor} />}
+          <MoveList plies={game.plies} playerColor={game.playerColor} selectedPly={selectedPly} onSelect={goTo} />
+        </div>
       </div>
     </section>
+  )
+}
+
+function BackLink() {
+  return (
+    <Link to="/" className="back-link">
+      ← All games
+    </Link>
+  )
+}
+
+// A 24x24 stroked icon from one SVG path.
+function Icon({ path }: { path: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={path} />
+    </svg>
   )
 }
 
@@ -150,47 +229,51 @@ function AnalyzeGame({ game }: { game: GameDetail }) {
 
   function describeProgress() {
     if (!engineAvailable) {
-      return <span className="error">{engineUnavailableMessage}</span>
+      return <Notice tone="error">{engineUnavailableMessage}</Notice>
     }
     if (analyzeGame.isError) {
-      return <span className="error">Could not start the analysis: {analyzeGame.error.message}</span>
+      return <Notice tone="error">Could not start the analysis: {analyzeGame.error.message}</Notice>
     }
     if (running) {
       return (
-        <span className="busy-text">
-          Analyzing · {running.pliesDone}/{running.pliesTotal} moves
-        </span>
+        <Notice tone="busy">
+          Analyzing · {running.pliesDone} of {running.pliesTotal} moves
+        </Notice>
       )
     }
     if (pending) {
-      return <span className="busy-text">Waiting for the engine…</span>
+      return <Notice tone="busy">Waiting for the engine…</Notice>
     }
     if (failed) {
-      return <span className="error">Analysis failed</span>
+      return <Notice tone="error">The last analysis failed. Try again.</Notice>
     }
-    return <span className="muted">Not analyzed yet</span>
+    return <Notice tone="neutral">Stockfish checks every move and marks your mistakes. It takes about a minute.</Notice>
   }
 
   function buttonLabel() {
-    if (analyzeGame.isPending) {
-      return 'Queuing…'
-    }
-    if (pending) {
+    if (running) {
       return 'Analyzing…'
     }
-    return failed ? 'Retry' : 'Analyze this game'
+    if (pending || analyzeGame.isPending) {
+      return 'Queued…'
+    }
+    return failed ? 'Retry analysis' : 'Analyze this game'
   }
 
   return (
-    <div className="import">
-      <button
-        type="button"
+    <div className="card analyze-bar">
+      <div className="analyze-bar-text">
+        <strong>This game is not analyzed yet</strong>
+        {describeProgress()}
+      </div>
+      <Button
+        variant="primary"
         onClick={() => analyzeGame.mutate()}
-        disabled={pending || !engineAvailable || analyzeGame.isPending}
+        busy={pending || analyzeGame.isPending}
+        disabled={!engineAvailable}
       >
         {buttonLabel()}
-      </button>
-      {describeProgress()}
+      </Button>
     </div>
   )
 }
@@ -202,19 +285,33 @@ function GameHeader({ game }: { game: GameDetail }) {
   const black = game.playerColor === 'white' ? opponent : player
 
   return (
-    <div className="game-header">
-      <h1>
-        {white} vs {black}
-      </h1>
-      <p>
-        <span className={`result-${game.result}`}>{game.result}</span> by {describeEnding(game.resultReason)} ·{' '}
-        {formatDate(game.playedAt)} · {game.openingName ?? game.eco ?? 'Unknown opening'} ·{' '}
-        <a href={game.url} target="_blank" rel="noreferrer">
-          View on Chess.com
+    <div className="page-header">
+      <div>
+        <h1>
+          {white} <span className="muted">vs</span> {black}
+        </h1>
+        <p className="game-meta">
+          <span className={`pill pill-${game.result}`}>{resultNames[game.result]}</span>
+          <span>{describeEnding(game.resultReason)}</span>
+          <span className="game-meta-separator">·</span>
+          <span>{formatDate(game.playedAt)}</span>
+          <span className="game-meta-separator">·</span>
+          <span>{game.openingName ?? game.eco ?? 'Unknown opening'}</span>
+        </p>
+      </div>
+      <div className="page-actions">
+        <a href={game.url} target="_blank" rel="noreferrer" className="button button-secondary">
+          View on Chess.com ↗
         </a>
-      </p>
+      </div>
     </div>
   )
+}
+
+const resultNames: Record<GameDetail['result'], string> = {
+  win: 'Win',
+  loss: 'Loss',
+  draw: 'Draw',
 }
 
 // Numbered rows with white's and black's move side by side: "1. e4 e5".
@@ -226,11 +323,23 @@ type MoveListProps = {
 }
 
 function MoveList({ plies, playerColor, selectedPly, onSelect }: MoveListProps) {
+  const listRef = useRef<HTMLOListElement>(null)
   const selectedRef = useRef<HTMLButtonElement>(null)
 
-  // Keep the selected move visible inside the scrolling list.
+  // Keep the selected move visible inside the list. Only the list scrolls, never the page
+  // (scrollIntoView would scroll the page too).
   useEffect(() => {
-    selectedRef.current?.scrollIntoView({ block: 'nearest' })
+    const list = listRef.current
+    const move = selectedRef.current
+    if (!list || !move) {
+      return
+    }
+    const margin = 8
+    if (move.offsetTop < list.scrollTop) {
+      list.scrollTop = move.offsetTop - margin
+    } else if (move.offsetTop + move.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = move.offsetTop + move.offsetHeight - list.clientHeight + margin
+    }
   }, [selectedPly])
 
   const rows: Ply[][] = []
@@ -239,27 +348,30 @@ function MoveList({ plies, playerColor, selectedPly, onSelect }: MoveListProps) 
   }
 
   return (
-    <ol className="move-list">
-      {rows.map((row, index) => (
-        <li key={index}>
-          <span className="move-number">{index + 1}.</span>
-          {row.map((ply) => (
-            <button
-              key={ply.ply}
-              type="button"
-              ref={ply.ply === selectedPly ? selectedRef : null}
-              className={moveClassName(ply, playerColor, selectedPly)}
-              onClick={() => onSelect(ply.ply)}
-            >
-              {ply.san}
-              {ply.analysis && labelMarkers[ply.analysis.label] && (
-                <span className={`label-${ply.analysis.label}`}>{labelMarkers[ply.analysis.label]}</span>
-              )}
-            </button>
-          ))}
-        </li>
-      ))}
-    </ol>
+    <div className="card move-list-card">
+      <h2 className="move-list-title">Moves</h2>
+      <ol className="move-list" ref={listRef}>
+        {rows.map((row, index) => (
+          <li key={index}>
+            <span className="move-number">{index + 1}.</span>
+            {row.map((ply) => (
+              <button
+                key={ply.ply}
+                type="button"
+                ref={ply.ply === selectedPly ? selectedRef : null}
+                className={moveClassName(ply, playerColor, selectedPly)}
+                onClick={() => onSelect(ply.ply)}
+              >
+                {ply.san}
+                {ply.analysis && labelMarkers[ply.analysis.label] && (
+                  <span className={`label-${ply.analysis.label}`}>{labelMarkers[ply.analysis.label]}</span>
+                )}
+              </button>
+            ))}
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }
 

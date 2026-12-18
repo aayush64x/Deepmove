@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet } from 'react-router-dom'
 import HealthBadge from './HealthBadge.tsx'
 
 // Shared page frame: header with navigation, then the current page below it.
@@ -6,14 +6,19 @@ export default function Layout() {
   return (
     <>
       <header className="header">
-        <span className="logo">Deepmove</span>
-        <nav className="nav">
-          <NavLink to="/" end>
-            Games
-          </NavLink>
-          <NavLink to="/summary">Summary</NavLink>
-        </nav>
-        <HealthBadge />
+        <div className="header-inner">
+          <Link to="/" className="logo" aria-label="Deepmove home">
+            <img src="/favicon.svg" alt="" />
+            Deepmove
+          </Link>
+          <nav className="nav" aria-label="Main">
+            <NavLink to="/" end>
+              Games
+            </NavLink>
+            <NavLink to="/summary">Summary</NavLink>
+          </nav>
+          <HealthBadge />
+        </div>
       </header>
       <main className="main">
         <Outlet />

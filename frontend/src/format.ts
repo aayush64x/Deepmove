@@ -23,6 +23,15 @@ export function formatDate(isoDate: string): string {
   return new Date(isoDate).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
+// Like formatDate, but without the year for dates in the current year: "Dec 17". For tight spaces.
+export function formatShortDate(isoDate: string): string {
+  const date = new Date(isoDate)
+  if (date.getFullYear() !== new Date().getFullYear()) {
+    return formatDate(isoDate)
+  }
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
 // 598200 -> "9:58"
 export function formatClock(clockMs: number): string {
   const totalSeconds = Math.floor(clockMs / 1000)
@@ -40,7 +49,8 @@ export function moveCount(plyCount: number): number {
   return Math.ceil(plyCount / 2)
 }
 
-// plural(1, 'game') -> "1 game", plural(3, 'game') -> "3 games"
-export function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`
+// plural(1, 'game') -> "1 game", plural(3, 'game') -> "3 games".
+// Words that do not just add an "s" pass their plural: plural(2, 'inaccuracy', 'inaccuracies').
+export function plural(count: number, word: string, pluralWord = `${word}s`): string {
+  return `${count} ${count === 1 ? word : pluralWord}`
 }

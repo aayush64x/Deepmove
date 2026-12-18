@@ -11,16 +11,17 @@ import {
 import { gamesPageSize, needsAnalysis, useGames, type GameSummary, type PlayerMistakes } from '../api/games.ts'
 import { useProfile } from '../api/profile.ts'
 import { useStartSync, useSyncStatus, type SyncStatus } from '../api/sync.ts'
-import { describeEnding, formatDate, formatRating, moveCount, plural } from '../format.ts'
+import { Button, EmptyState, ErrorBox, Loading, Notice, PageHeader, Spinner } from '../components/ui.tsx'
+import { describeEnding, formatDate, formatRating, formatShortDate, moveCount, plural } from '../format.ts'
 
 export default function GamesPage() {
-  const { data: profile, isPending, isError } = useProfile()
+  const { data: profile, isPending, isError, error } = useProfile()
 
   if (isPending) {
-    return <p>Loading…</p>
+    return <Loading label="Loading your profile…" />
   }
   if (isError) {
-    return <p className="error">Could not load your profile. Is the backend running?</p>
+    return <ErrorBox title="Could not load your profile" message={error.message} />
   }
   if (!profile.chesscomUsername) {
     return <Navigate to="/setup" replace />
@@ -28,24 +29,83 @@ export default function GamesPage() {
 
   return (
     <section>
-      <h1>Games</h1>
-      <p>
-        Connected as <strong>{profile.chesscomUsername}</strong> · <Link to="/setup">Change</Link>
-      </p>
-      <ImportControls />
+      <PageHeader
+        title="Games"
+        subtitle={
+          <>
+            Your 10-minute games as <strong>{profile.chesscomUsername}</strong> ·{' '}
+            <Link to="/setup">Change account</Link>
+          </>
+        }
+      />
       <GamesList />
     </section>
   )
 }
 
+function GamesList() {
+  const [page, setPage] = useState(0)
+  const { data, isPending, isError, error } = useGames(page)
+
+  if (isPending) {
+    return <Loading label="Loading games…" />
+  }
+  if (isError) {
+    return <ErrorBox title="Could not load your games" message={error.message} />
+  }
+  if (data.totalGames === 0) {
+    return (
+      <div className="card">
+        <EmptyState title="No games yet" action={<ImportControls hasGames={false} />}>
+          Import your latest 20 games from Chess.com. Each one is analyzed by Stockfish right after it arrives.
+        </EmptyState>
+      </div>
+    )
+  }
+
+  const pageCount = Math.ceil(data.totalGames / gamesPageSize)
+  // Only this page's games are known here. With more pages, assume there may be something to analyze.
+  const nothingToAnalyze = pageCount === 1 && !data.games.some((game) => needsAnalysis(game.analysisStatus))
+  return (
+    <>
+      <div className="card action-panel">
+        <div className="action-row">
+          <span className="action-row-title">Chess.com</span>
+          <ImportControls hasGames />
+        </div>
+        <div className="action-row">
+          <span className="action-row-title">Analysis</span>
+          <AnalysisControls nothingToAnalyze={nothingToAnalyze} />
+        </div>
+      </div>
+      <div className="card table-card">
+        <GamesTable games={data.games} />
+        {pageCount > 1 && (
+          <div className="paging">
+            <span>
+              Page {page + 1} of {pageCount} · {plural(data.totalGames, 'game')}
+            </span>
+            <span className="page-actions">
+              <Button size="small" onClick={() => setPage(page - 1)} disabled={page === 0}>
+                Previous
+              </Button>
+              <Button size="small" onClick={() => setPage(page + 1)} disabled={page + 1 >= pageCount}>
+                Next
+              </Button>
+            </span>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
+
 // Before the first import: "Import latest 20 games". Once there are games: "Sync new games".
-function ImportControls() {
+function ImportControls({ hasGames }: { hasGames: boolean }) {
   const { data: status } = useSyncStatus()
-  const { data: firstPage } = useGames(0)
   const startSync = useStartSync()
   const running = status?.running ?? false
   const busy = running || startSync.isPending
-  const hasGames = (firstPage?.totalGames ?? 0) > 0
 
   function buttonLabel() {
     if (busy) {
@@ -55,181 +115,207 @@ function ImportControls() {
   }
 
   return (
-    <div className="import">
-      <button type="button" onClick={() => startSync.mutate(hasGames ? 'incremental' : 'latest20')} disabled={busy}>
-        {buttonLabel()}
-      </button>
-      {startSync.isError && !running ? (
-        <span className="error">Sync failed: {startSync.error.message}</span>
-      ) : (
-        status && <SyncStatusLine status={status} />
-      )}
-    </div>
-  )
-}
-
-function SyncStatusLine({ status }: { status: SyncStatus }) {
-  if (status.running) {
-    return <span className="busy-text">Checking Chess.com for new games…</span>
-  }
-  if (status.error) {
-    return <span className="error">Sync failed: {status.error}</span>
-  }
-  if (status.finishedAt) {
-    return <span className="result-text">{describeGamesAdded(status.gamesAdded ?? 0)}</span>
-  }
-  return null
-}
-
-function describeGamesAdded(gamesAdded: number): string {
-  if (gamesAdded === 0) {
-    return 'No new games'
-  }
-  return `${plural(gamesAdded, 'new game')} added`
-}
-
-function GamesList() {
-  const [page, setPage] = useState(0)
-  const { data, isPending, isError, error } = useGames(page)
-
-  if (isPending) {
-    return <p>Loading games…</p>
-  }
-  if (isError) {
-    return <p className="error">Could not load games: {error.message}</p>
-  }
-  if (data.totalGames === 0) {
-    return <p>No games yet. Use "Import latest 20 games" above to get started.</p>
-  }
-
-  const pageCount = Math.ceil(data.totalGames / gamesPageSize)
-  // Only this page's games are known here. With more pages, assume there may be something to analyze.
-  const nothingToAnalyze = pageCount === 1 && !data.games.some((game) => needsAnalysis(game.analysisStatus))
-  return (
     <>
-      <AnalysisControls nothingToAnalyze={nothingToAnalyze} />
-      <GamesTable games={data.games} />
-      {pageCount > 1 && (
-        <div className="paging">
-          <button type="button" onClick={() => setPage(page - 1)} disabled={page === 0}>
-            Previous
-          </button>
-          <span>
-            Page {page + 1} of {pageCount}
-          </span>
-          <button type="button" onClick={() => setPage(page + 1)} disabled={page + 1 >= pageCount}>
-            Next
-          </button>
-        </div>
+      <Button variant="primary" busy={busy} onClick={() => startSync.mutate(hasGames ? 'incremental' : 'latest20')}>
+        {buttonLabel()}
+      </Button>
+      {startSync.isError && !running ? (
+        <Notice tone="error">Sync failed: {startSync.error.message}</Notice>
+      ) : (
+        <SyncStatusLine status={status} hasGames={hasGames} />
       )}
     </>
   )
+}
+
+function SyncStatusLine({ status, hasGames }: { status: SyncStatus | undefined; hasGames: boolean }) {
+  if (status?.running) {
+    return <Notice tone="busy">Checking Chess.com for new games…</Notice>
+  }
+  if (status?.error) {
+    return <Notice tone="error">Sync failed: {status.error}</Notice>
+  }
+  if (status?.finishedAt) {
+    const added = status.gamesAdded ?? 0
+    return (
+      <Notice tone={added > 0 ? 'success' : 'neutral'}>
+        {added > 0 ? `${plural(added, 'new game')} added` : 'You are up to date. No new games.'}
+      </Notice>
+    )
+  }
+  if (hasGames) {
+    return <Notice tone="neutral">Fetch games played since the last sync.</Notice>
+  }
+  return null
 }
 
 function AnalysisControls({ nothingToAnalyze }: { nothingToAnalyze: boolean }) {
   const { data: status } = useAnalysisStatus()
   const queueUnanalyzed = useQueueUnanalyzed()
   const engineAvailable = status?.engineAvailable ?? false
-  const disabled = !engineAvailable || nothingToAnalyze || hasWork(status) || queueUnanalyzed.isPending
+  const working = hasWork(status)
 
   return (
-    <div className="import">
-      <button type="button" onClick={() => queueUnanalyzed.mutate()} disabled={disabled}>
-        {queueUnanalyzed.isPending ? 'Queuing…' : 'Analyze all'}
-      </button>
+    <>
+      <Button
+        busy={queueUnanalyzed.isPending || working}
+        onClick={() => queueUnanalyzed.mutate()}
+        disabled={!engineAvailable || nothingToAnalyze}
+      >
+        {working ? 'Analyzing…' : 'Analyze all games'}
+      </Button>
       {queueUnanalyzed.isError ? (
-        <span className="error">Could not queue games: {queueUnanalyzed.error.message}</span>
+        <Notice tone="error">Could not queue games: {queueUnanalyzed.error.message}</Notice>
       ) : (
         status && <EngineStatusLine status={status} nothingToAnalyze={nothingToAnalyze} />
       )}
-    </div>
+    </>
   )
 }
 
 function EngineStatusLine({ status, nothingToAnalyze }: { status: EngineStatus; nothingToAnalyze: boolean }) {
   if (!status.engineAvailable) {
-    return <span className="error">{engineUnavailableMessage}</span>
+    return <Notice tone="error">{engineUnavailableMessage}</Notice>
   }
   if (status.running.length > 0) {
     const gamesDone = status.batchSize - status.queued - status.running.length
     const progress = status.running.map((game) => `${game.pliesDone}/${game.pliesTotal}`).join(', ')
     return (
-      <span className="busy-text">
-        Analyzing game {gamesDone + 1} of {status.batchSize} · {progress} moves
-      </span>
+      <Notice tone="busy">
+        Game {gamesDone + 1} of {status.batchSize} · {progress} moves
+      </Notice>
     )
   }
   if (status.queued > 0) {
-    return <span className="busy-text">Waiting for the engine · {plural(status.queued, 'game')} queued</span>
+    return <Notice tone="busy">Waiting for the engine · {plural(status.queued, 'game')} queued</Notice>
   }
   if (status.failed > 0) {
-    return <span className="error">Analysis failed for {plural(status.failed, 'game')}. Use Retry or Analyze all to try again.</span>
+    return (
+      <Notice tone="error">
+        Analysis failed for {plural(status.failed, 'game')}. Retry them below, or analyze all again.
+      </Notice>
+    )
   }
   if (nothingToAnalyze) {
-    return <span className="result-text">All games analyzed</span>
+    return <Notice tone="success">Every game is analyzed.</Notice>
   }
-  return null
+  return <Notice tone="neutral">Run Stockfish on every game that has no analysis yet.</Notice>
 }
 
 function GamesTable({ games }: { games: GameSummary[] }) {
   const navigate = useNavigate()
 
   return (
-    <table className="games-table">
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Opponent</th>
-          <th>Color</th>
-          <th>Result</th>
-          <th>Ended by</th>
-          <th>Opening</th>
-          <th>Moves</th>
-          <th>Analysis</th>
-        </tr>
-      </thead>
-      <tbody>
-        {games.map((game) => (
-          <tr key={game.id} onClick={() => navigate(`/games/${game.id}`)}>
-            <td>
-              {/* A real link too, so the row works with the keyboard and middle-click. */}
-              <Link to={`/games/${game.id}`}>{formatDate(game.playedAt)}</Link>
-            </td>
-            <td>
-              {game.opponentUsername} ({formatRating(game.opponentRating)})
-            </td>
-            <td>{game.playerColor}</td>
-            <td className={`result-${game.result}`}>{game.result}</td>
-            <td>{describeEnding(game.resultReason)}</td>
-            <td>{game.openingName ?? game.eco ?? '—'}</td>
-            <td>{moveCount(game.plyCount)}</td>
-            <td className="analysis-cell">
-              <AnalysisCell game={game} />
-            </td>
+    <div className="table-scroll">
+      <table className="games-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Opponent</th>
+            <th>Result</th>
+            <th className="hide-narrow">Opening</th>
+            <th className="hide-narrow">Moves</th>
+            <th>Your mistakes</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {games.map((game) => (
+            <tr key={game.id} onClick={() => navigate(`/games/${game.id}`)}>
+              <td>
+                {/* A real link too, so the row works with the keyboard and middle-click. */}
+                <Link to={`/games/${game.id}`} className="date-link" title={formatDate(game.playedAt)}>
+                  {formatShortDate(game.playedAt)}
+                </Link>
+              </td>
+              <td>
+                <span className="opponent">
+                  <span
+                    className={`piece-color piece-color-${game.playerColor}`}
+                    title={`You played ${game.playerColor}`}
+                    aria-label={`You played ${game.playerColor}`}
+                  />
+                  <span className="opponent-name">{game.opponentUsername}</span>
+                  <span className="opponent-rating">{formatRating(game.opponentRating)}</span>
+                </span>
+              </td>
+              <td>
+                <span className="result">
+                  <span className={`pill pill-${game.result}`}>{resultNames[game.result]}</span>
+                  <span className="result-ending">{describeEnding(game.resultReason)}</span>
+                </span>
+              </td>
+              <td className="hide-narrow">
+                <div className="opening" title={game.openingName ?? undefined}>
+                  {game.openingName ?? game.eco ?? '—'}
+                </div>
+              </td>
+              <td className="hide-narrow number">{moveCount(game.plyCount)}</td>
+              <td>
+                <AnalysisCell game={game} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
+}
+
+const resultNames: Record<GameSummary['result'], string> = {
+  win: 'Win',
+  loss: 'Loss',
+  draw: 'Draw',
 }
 
 const statusNames: Record<GameSummary['analysisStatus'], string> = {
-  not_analyzed: 'not analyzed',
-  queued: 'queued',
-  analyzing: 'analyzing',
-  analyzed: 'analyzed',
-  failed: 'failed',
+  not_analyzed: 'Not analyzed',
+  queued: 'Queued',
+  analyzing: 'Analyzing',
+  analyzed: 'Analyzed',
+  failed: 'Failed',
 }
 
-// A status chip, and for analyzed games the player's mistakes: "2 ?? · 1 ? · 3 ?!".
+// For analyzed games the player's mistakes ("2 ?? 1 ? 3 ?!"); otherwise the analysis status.
 function AnalysisCell({ game }: { game: GameSummary }) {
+  if (game.playerMistakes) {
+    return (
+      <span className="analysis-cell">
+        <MistakeCounts counts={game.playerMistakes} />
+      </span>
+    )
+  }
+  const busy = game.analysisStatus === 'queued' || game.analysisStatus === 'analyzing'
   return (
-    <>
-      <span className={`chip chip-${game.analysisStatus}`}>{statusNames[game.analysisStatus]}</span>
+    <span className="analysis-cell">
+      <span className={`pill pill-${game.analysisStatus}`}>
+        {busy && <Spinner />}
+        {statusNames[game.analysisStatus]}
+      </span>
       {game.analysisStatus === 'failed' && <RetryButton gameId={game.id} />}
-      {game.playerMistakes && <span className="mistake-counts">{describeMistakes(game.playerMistakes)}</span>}
-    </>
+    </span>
   )
+}
+
+function MistakeCounts({ counts }: { counts: PlayerMistakes }) {
+  if (counts.blunders + counts.mistakes + counts.inaccuracies === 0) {
+    return <span className="pill pill-analyzed">Clean game</span>
+  }
+  return (
+    <span className="mistake-counts" title={describeMistakes(counts)}>
+      {counts.blunders > 0 && <span className="label-blunder">{counts.blunders} ??</span>}
+      {counts.mistakes > 0 && <span className="label-mistake">{counts.mistakes} ?</span>}
+      {counts.inaccuracies > 0 && <span className="label-inaccuracy">{counts.inaccuracies} ?!</span>}
+    </span>
+  )
+}
+
+// "1 blunder, 0 mistakes, 3 inaccuracies", for the tooltip.
+function describeMistakes(counts: PlayerMistakes): string {
+  return [
+    plural(counts.blunders, 'blunder'),
+    plural(counts.mistakes, 'mistake'),
+    plural(counts.inaccuracies, 'inaccuracy', 'inaccuracies'),
+  ].join(', ')
 }
 
 // Queues a failed game again. Inside a clickable row, so the click must not open the game.
@@ -243,18 +329,10 @@ function RetryButton({ gameId }: { gameId: number }) {
 
   return (
     <>
-      <button type="button" className="small-button" onClick={handleClick} disabled={analyzeGame.isPending}>
-        {analyzeGame.isPending ? 'Retrying…' : 'Retry'}
-      </button>
-      {analyzeGame.isError && <span className="error small-error">{analyzeGame.error.message}</span>}
+      <Button size="small" busy={analyzeGame.isPending} onClick={handleClick}>
+        Retry
+      </Button>
+      {analyzeGame.isError && <span className="row-error">{analyzeGame.error.message}</span>}
     </>
   )
-}
-
-function describeMistakes(counts: PlayerMistakes): string {
-  const parts: string[] = []
-  if (counts.blunders > 0) parts.push(`${counts.blunders} ??`)
-  if (counts.mistakes > 0) parts.push(`${counts.mistakes} ?`)
-  if (counts.inaccuracies > 0) parts.push(`${counts.inaccuracies} ?!`)
-  return parts.length > 0 ? parts.join(' · ') : 'no mistakes'
 }

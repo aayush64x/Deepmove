@@ -1,5 +1,5 @@
 import type { Color, Ply } from '../api/games.ts'
-import { formatLine, formatPercent, isBadMove } from '../evaluation.ts'
+import { formatLine, formatPercent, isBadMove, labelMarkers } from '../evaluation.ts'
 
 type Props = {
   // The selected ply, or null for the starting position.
@@ -7,47 +7,65 @@ type Props = {
   playerColor: Color
 }
 
+const labelNames = {
+  best: 'Best move',
+  good: 'Good move',
+  inaccuracy: 'Inaccuracy',
+  mistake: 'Mistake',
+  blunder: 'Blunder',
+}
+
 // What the engine thinks of the selected move, in words.
 export default function AnalysisPanel({ ply, playerColor }: Props) {
   if (!ply?.analysis) {
-    return null
+    return <div className="card analysis-panel analysis-panel-empty">{emptyMessage(ply)}</div>
   }
+
   const analysis = ply.analysis
   const isPlayer = ply.color === playerColor
   const who = isPlayer ? 'You' : 'Your opponent'
   const whose = isPlayer ? 'your' : 'their'
-
-  if (!isBadMove(ply)) {
-    return (
-      <div className="analysis-panel">
-        <p>
-          {who} played <strong>{ply.san}</strong> <span className={`label-${analysis.label}`}>({analysis.label})</span>.{' '}
-          {analysis.label === 'good' && <>The engine preferred {analysis.bestSan}.</>}
-        </p>
-      </div>
-    )
-  }
+  const marker = labelMarkers[analysis.label] ?? ''
 
   return (
-    <div className="analysis-panel">
-      <p>
-        {who} played <strong>{ply.san}</strong> <span className={`label-${analysis.label}`}>({analysis.label})</span>
+    <div className={`card analysis-panel tone-${analysis.label}`} aria-live="polite">
+      <p className="analysis-headline">
+        <span className={`label-${analysis.label}`}>
+          {labelNames[analysis.label]} {marker}
+        </span>
+        <span className="muted"> · </span>
+        {who} played <strong>{ply.san}</strong>
       </p>
-      <p>
-        {analysis.bestSan} was best. After {ply.san} {whose} winning chances fell from {formatPercent(analysis.winBefore)} to{' '}
-        {formatPercent(analysis.winAfter)}.
-      </p>
-      {analysis.flags.includes('missed_mate') && <p>{who} had a forced mate here.</p>}
-      {analysis.flags.includes('missed_win') && (
-        <p>{isPlayer ? 'Your opponent' : 'You'} had just made a mistake, and this move gave most of it back.</p>
+      {!isBadMove(ply) ? (
+        analysis.label === 'good' && <p className="muted">The engine slightly preferred {analysis.bestSan}.</p>
+      ) : (
+        <>
+          <p>
+            <strong>{analysis.bestSan}</strong> was best. After {ply.san} {whose} winning chances fell from{' '}
+            {formatPercent(analysis.winBefore)} to {formatPercent(analysis.winAfter)}.
+          </p>
+          {analysis.flags.includes('missed_mate') && <p>{who} had a forced mate here.</p>}
+          {analysis.flags.includes('missed_win') && (
+            <p>{isPlayer ? 'Your opponent' : 'You'} had just made a mistake, and this move gave most of it back.</p>
+          )}
+          <dl className="analysis-facts">
+            <dt>Win chance</dt>
+            <dd>
+              {formatPercent(analysis.winBefore)} → {formatPercent(analysis.winAfter)} ({analysis.winLoss.toFixed(1)}{' '}
+              points lost)
+            </dd>
+            <dt>Engine line</dt>
+            <dd>{formatLine(analysis.bestLine, ply.ply)}</dd>
+          </dl>
+        </>
       )}
-      <p className="analysis-facts">
-        Win chance {formatPercent(analysis.winBefore)} → {formatPercent(analysis.winAfter)} ·{' '}
-        {analysis.winLoss.toFixed(1)} points lost
-      </p>
-      <p className="analysis-facts">
-        Best was <strong>{analysis.bestSan}</strong> · Engine line: {formatLine(analysis.bestLine, ply.ply)}
-      </p>
     </div>
   )
+}
+
+function emptyMessage(ply: Ply | null): string {
+  if (!ply) {
+    return 'Starting position. Step through the moves, or jump to your next mistake.'
+  }
+  return 'No engine verdict for this move.'
 }
