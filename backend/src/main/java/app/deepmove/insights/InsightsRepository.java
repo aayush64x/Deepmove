@@ -25,7 +25,7 @@ public class InsightsRepository {
     // Every imported game, with its analysis totals when it has a current analysis.
     List<InsightsGame> findGames() {
         return jdbcTemplate.query("""
-                SELECT g.player_color, g.player_result, g.result_reason, g.opening_name, g.played_at,
+                SELECT g.player_color, g.player_result, g.result_reason, g.opening_family, g.played_at,
                        stats.game_id IS NOT NULL AS analyzed,
                        coalesce(stats.player_moves, 0) AS player_moves,
                        coalesce(stats.total_win_loss, 0) AS total_win_loss,
@@ -49,7 +49,7 @@ public class InsightsRepository {
                         resultSet.getString("player_color"),
                         resultSet.getString("player_result"),
                         resultSet.getString("result_reason"),
-                        resultSet.getString("opening_name"),
+                        resultSet.getString("opening_family"),
                         resultSet.getObject("played_at", OffsetDateTime.class).toInstant(),
                         resultSet.getBoolean("analyzed"),
                         resultSet.getInt("player_moves"),

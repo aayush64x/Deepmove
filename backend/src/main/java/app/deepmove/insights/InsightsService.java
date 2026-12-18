@@ -24,7 +24,7 @@ import app.deepmove.insights.InsightsResponse.TimeOfDayInsight;
 public class InsightsService {
 
     static final String OTHER_OPENING = "Other";
-    // Openings played fewer times than this are grouped under "Other".
+    // Opening families (docs/contracts/openings.md) played fewer times than this are grouped under "Other".
     static final int MIN_GAMES_PER_OPENING = 2;
 
     private final InsightsRepository insightsRepository;
@@ -66,7 +66,7 @@ public class InsightsService {
     private static List<OpeningInsight> byOpening(List<InsightsGame> games) {
         Map<String, List<InsightsGame>> gamesByName = new TreeMap<>();
         for (InsightsGame game : games) {
-            String name = game.openingName() == null ? OTHER_OPENING : game.openingName();
+            String name = game.openingFamily() == null ? OTHER_OPENING : game.openingFamily();
             gamesByName.computeIfAbsent(name, key -> new ArrayList<>()).add(game);
         }
 

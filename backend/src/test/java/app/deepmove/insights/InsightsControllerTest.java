@@ -237,7 +237,7 @@ class InsightsControllerTest {
     private long insertGame(int n, String color, String result, String reason, String opening, String playedAt) {
         return jdbcTemplate.queryForObject("""
                 INSERT INTO games (user_id, source, source_game_id, pgn, player_color, white_username,
-                                   black_username, player_result, result_reason, opening_name,
+                                   black_username, player_result, result_reason, opening_family,
                                    played_at, ply_count, initial_fen)
                 VALUES (?, 'chesscom', ?, '', ?, 'white', 'black', ?, ?, ?, ?, 70, 'start')
                 RETURNING id

@@ -79,6 +79,7 @@ class SyncServiceTest {
         assertThat(whiteGame.get("result_reason")).isEqualTo("checkmated");
         assertThat(whiteGame.get("eco")).isEqualTo("C41");
         assertThat(whiteGame.get("opening_name")).isEqualTo("Philidor Defense 3.Bc4");
+        assertThat(whiteGame.get("opening_family")).isEqualTo("Philidor Defense");
         assertThat(whiteGame.get("ply_count")).isEqualTo(13);
 
         var blackGame = jdbcTemplate.queryForMap("SELECT * FROM games WHERE source_game_id = ?", BLACK_WIN_UUID);

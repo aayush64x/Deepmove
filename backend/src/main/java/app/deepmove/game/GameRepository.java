@@ -27,7 +27,7 @@ public class GameRepository {
     private static final String SUMMARY_SELECT = """
             SELECT g.id, g.played_at, g.url, g.player_color, g.white_username, g.black_username,
                    g.white_rating, g.black_rating, g.player_result, g.result_reason, g.time_control,
-                   g.eco, g.opening_name, g.ply_count, g.analysis_status, g.analysis_config_id,
+                   g.eco, g.opening_name, g.opening_family, g.ply_count, g.analysis_status, g.analysis_config_id,
                    counts.inaccuracies, counts.mistakes, counts.blunders
             FROM games g
             LEFT JOIN LATERAL (
@@ -84,8 +84,8 @@ public class GameRepository {
                     user_id, source, source_game_id, url, pgn, player_color,
                     white_username, black_username, white_rating, black_rating,
                     player_result, result_reason, time_class, time_control, rated,
-                    eco, opening_name, played_at, ply_count, initial_fen)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    eco, opening_name, opening_family, played_at, ply_count, initial_fen)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (source, source_game_id) DO NOTHING
                 RETURNING id
                 """,
@@ -93,7 +93,7 @@ public class GameRepository {
                 game.userId(), game.source(), game.sourceGameId(), game.url(), game.pgn(), game.playerColor(),
                 game.whiteUsername(), game.blackUsername(), game.whiteRating(), game.blackRating(),
                 game.playerResult(), game.resultReason(), game.timeClass(), game.timeControl(), game.rated(),
-                game.eco(), game.openingName(), Timestamp.from(game.playedAt()), game.plies().size(),
+                game.eco(), game.openingName(), OpeningFamily.of(game.openingName()), Timestamp.from(game.playedAt()), game.plies().size(),
                 game.initialFen());
 
         // ON CONFLICT DO NOTHING returns no row when the game already exists.
@@ -235,6 +235,7 @@ public class GameRepository {
                 resultSet.getString("time_control"),
                 resultSet.getString("eco"),
                 resultSet.getString("opening_name"),
+                resultSet.getString("opening_family"),
                 resultSet.getInt("ply_count"),
                 resultSet.getString("analysis_status"),
                 mapPlayerMistakes(resultSet));

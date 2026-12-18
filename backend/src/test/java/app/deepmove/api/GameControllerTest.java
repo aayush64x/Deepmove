@@ -100,6 +100,7 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.id").value(gameId))
                 .andExpect(jsonPath("$.playerColor").value("white"))
                 .andExpect(jsonPath("$.openingName").value("Philidor Defense 3.Bc4"))
+                .andExpect(jsonPath("$.openingFamily").value("Philidor Defense"))
                 .andExpect(jsonPath("$.initialFen")
                         .value("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"))
                 .andExpect(jsonPath("$.plies", hasSize(13)))

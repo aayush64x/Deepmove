@@ -8,7 +8,7 @@ record InsightsGame(
         String playerColor,
         String result,
         String resultReason,
-        String openingName,
+        String openingFamily,
         Instant playedAt,
         boolean analyzed,
         int playerMoves,
