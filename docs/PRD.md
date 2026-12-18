@@ -783,7 +783,7 @@ Features to tackle as we go, after the MVP. Most need no paid service: they use 
 |---|---|---|---|
 | Retry mistakes | Replay the position before each of the player's blunders and mistakes; the player tries to find the right move, checked against Stockfish | Stored analysis + Stockfish | Planned |
 | Key moments | Jump straight to the turning points of a game (largest eval swings) | Stored evals | Planned |
-| Puzzles by theme | Unlimited puzzles filtered by tactical theme and rating, matched to the player's weaknesses (see 3.7) | Lichess puzzle database | Planned |
+| Puzzles by theme | Links to Lichess themed training (lichess.org/training/{theme}), ordered by the player's weaknesses: the game phase with the most blunders first, then a fixed beginner core (hanging piece, fork, mate in 1). No local puzzle database for now (see 3.7) | Lichess themed training (links) + Insights | Links built; local puzzle database not planned for now |
 | Insights | Stats by opening, color, game phase (opening, middlegame, endgame) and time of day | Imported games + stored analysis | Planned |
 | Opening explorer | What the player plays in each opening and how those games go, compared with common lines | Imported games + Lichess opening data | Planned |
 | Endgame and drill practice | Play set positions (basic endgames, conversions) against Stockfish | Stockfish | Planned |

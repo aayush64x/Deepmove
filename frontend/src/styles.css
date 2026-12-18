@@ -1692,6 +1692,19 @@ kbd {
   background: none;
 }
 
+/* Puzzles: links to Lichess themed training, styled like the drill cards. */
+
+.puzzles-note {
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+.puzzle-reason {
+  font-size: 0.88rem;
+  color: var(--accent);
+  font-weight: 500;
+}
+
 /* Openings page: the board on the left, the moves so far and the next moves on the right. */
 
 .filter-line {
