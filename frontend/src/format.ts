@@ -13,6 +13,7 @@ const endingNames: Record<string, string> = {
   '50move': '50-move rule',
   timevsinsufficient: 'Timeout vs insufficient material',
   abandoned: 'Abandoned',
+  unknown: 'Unknown',
 }
 
 export function describeEnding(resultReason: string): string {
