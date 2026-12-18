@@ -33,6 +33,10 @@
   --shadow: 0 1px 2px rgba(28, 27, 25, 0.05), 0 1px 1px rgba(28, 27, 25, 0.03);
   --focus: 0 0 0 3px rgba(47, 107, 79, 0.35);
 
+  /* Page frame: wide enough to use a laptop or desktop screen, with side gutters that grow with it. */
+  --page-width: 1520px;
+  --page-gutter: clamp(16px, 3vw, 40px);
+
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   font-size: 15px;
   line-height: 1.5;
@@ -115,10 +119,10 @@ svg:focus-visible {
   display: flex;
   align-items: center;
   gap: 28px;
-  max-width: 1120px;
+  max-width: var(--page-width);
   height: 60px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 var(--page-gutter);
 }
 
 .logo {
@@ -191,9 +195,9 @@ svg:focus-visible {
 }
 
 .main {
-  max-width: 1120px;
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: 32px 24px 64px;
+  padding: 32px var(--page-gutter) 64px;
 }
 
 /* Page header: title and subtitle on the left, the page's main actions on the right. */
@@ -646,7 +650,7 @@ svg:focus-visible {
 }
 
 .opening {
-  max-width: 240px;
+  max-width: 360px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -762,15 +766,14 @@ svg:focus-visible {
 
 .review {
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(300px, 1fr);
+  grid-template-columns: minmax(0, auto) minmax(340px, 1fr);
   gap: 24px;
-  align-items: start;
 }
 
 .board-column {
-  /* The whole board fits on screen under the header and the game title. */
-  width: min(560px, calc(100vh - 290px));
-  min-width: 320px;
+  /* As big as the screen's height allows, so the whole board and its buttons stay in view
+     under the header and the game title. */
+  width: clamp(320px, calc(100vh - 290px), 880px);
 }
 
 .board-row {
@@ -839,7 +842,9 @@ kbd {
 .move-list-card {
   display: flex;
   flex-direction: column;
-  max-height: 360px;
+  /* Fills the side column down to the bottom of the board, and scrolls inside. */
+  flex: 1 1 0;
+  min-height: 260px;
   overflow: hidden;
 }
 
@@ -857,6 +862,7 @@ kbd {
   /* The moves' offsetTop is measured from here (see MoveList). */
   position: relative;
   margin: 0;
+  min-height: 0;
   padding: 6px;
   overflow-y: auto;
   list-style: none;
@@ -1135,7 +1141,7 @@ kbd {
   display: block;
   width: 100%;
   /* The drawing scales with its width; past this its text would get too big. */
-  max-width: 760px;
+  max-width: 960px;
   height: auto;
   margin: 0 auto;
 }
@@ -1228,17 +1234,19 @@ kbd {
 
 @media (max-width: 900px) {
   .review {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .board-column {
     width: 100%;
-    max-width: 520px;
+    max-width: 640px;
     min-width: 0;
     margin: 0 auto;
   }
 
   .move-list-card {
+    flex: none;
+    min-height: 0;
     max-height: 320px;
   }
 
