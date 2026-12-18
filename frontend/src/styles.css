@@ -1468,3 +1468,40 @@ kbd {
     padding: 24px;
   }
 }
+
+/* Practice page: the board on the left, the question and the result on the right. */
+
+.practice-progress {
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-prompt p + p {
+  margin-top: 6px;
+}
+
+.practice-prompt .notice {
+  margin-top: 12px;
+}
+
+.practice-count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.practice-question {
+  font-size: 1.1rem;
+}
+
+.practice-actions {
+  justify-content: flex-start;
+}
+
+.practice-review-link {
+  font-size: 0.9rem;
+  font-weight: 500;
+}

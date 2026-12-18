@@ -1,0 +1,49 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { getJson, sendJson } from './client.ts'
+import type { Color } from './games.ts'
+
+// One of the player's own mistakes or blunders, to try again. See docs/contracts/practice.md.
+// The best move's UCI is left out on purpose: the check reveals it.
+export type PracticePosition = {
+  gameId: number
+  ply: number
+  fenBefore: string
+  playerColor: Color
+  playedSan: string
+  label: 'mistake' | 'blunder'
+  winLoss: number
+  bestSan: string
+  playedAt: string
+  opponentUsername: string
+}
+
+export type PracticeResult = 'best' | 'good' | 'miss'
+
+export type PracticeCheck = {
+  result: PracticeResult
+  yourSan: string
+  bestSan: string
+  bestUci: string
+  bestLine: string[]
+  // Win% points the try lost compared with the best move.
+  winLoss: number
+}
+
+export const practiceLimit = 20
+
+export function usePracticePositions() {
+  return useQuery({
+    queryKey: ['practice', 'positions'],
+    queryFn: () => getJson<PracticePosition[]>(`/api/practice/positions?limit=${practiceLimit}`),
+    retry: false,
+    // A new list in the middle of a session would shuffle the position on screen.
+    refetchOnWindowFocus: false,
+  })
+}
+
+export function useCheckPracticeMove() {
+  return useMutation({
+    mutationFn: (attempt: { gameId: number; ply: number; uci: string }) =>
+      sendJson<PracticeCheck>('POST', '/api/practice/check', attempt),
+  })
+}
