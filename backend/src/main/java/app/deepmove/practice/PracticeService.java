@@ -2,12 +2,12 @@ package app.deepmove.practice;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import app.deepmove.api.ApiException;
+import app.deepmove.chess.LegalMove;
 import app.deepmove.classification.ClassifierSettings;
 import app.deepmove.engine.Eval;
 import app.deepmove.engine.EngineException;
@@ -28,8 +28,6 @@ public class PracticeService {
     static final Duration ENGINE_WAIT = Duration.ofSeconds(15);
     // bestLine shows at most this many moves (same as the game review).
     private static final int MAX_LINE_MOVES = 6;
-    // e.g. "g1f3", or "e7e8q" for a promotion.
-    private static final Pattern UCI = Pattern.compile("[a-h][1-8][a-h][1-8][qrbn]?");
 
     private final PracticeRepository practiceRepository;
     private final EnginePool enginePool;
@@ -53,7 +51,7 @@ public class PracticeService {
                         "That move is not one of your analyzed mistakes or blunders."));
 
         ChessGame board = new ChessGame(target.fenBefore());
-        Move move = parseLegalMove(board, request.uci());
+        Move move = LegalMove.parse(board, request.uci());
         String yourSan = board.getNotation(NotationType.SAN, move);
         String tryUci = move.toUci();
 
@@ -74,22 +72,6 @@ public class PracticeService {
         practiceRepository.saveAttempt(request.gameId(), request.ply(), tryUci, verdict.result());
         return new PracticeCheckResponse(verdict.result(), yourSan, bestSan, target.bestUci(), bestLine,
                 verdict.winLoss());
-    }
-
-    // 400 unless `uci` is well formed and legal on `board`. Comparing with the legal moves (instead of
-    // isLegalMove) also rejects a pawn reaching the last rank without a promotion letter.
-    private static Move parseLegalMove(ChessGame board, String uci) {
-        if (uci != null) {
-            String normalized = uci.trim().toLowerCase();
-            if (UCI.matcher(normalized).matches()) {
-                Move move = Move.fromUci(normalized);
-                if (board.getLegalMoves().contains(move)) {
-                    return move;
-                }
-            }
-        }
-        throw new ApiException(HttpStatus.BAD_REQUEST, "illegal_move",
-                "That move is not legal in this position.");
     }
 
     // The eval (White's point of view) of the position after the try.

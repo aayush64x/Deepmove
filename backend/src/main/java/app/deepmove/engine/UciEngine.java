@@ -105,9 +105,14 @@ public class UciEngine implements AutoCloseable {
 
     // Same, at another depth than the configured one (practice checks use a quicker search).
     public PositionAnalysis analyse(String fen, int depth) {
+        return analyse(fen, depth, settings.moveTimeCapMs());
+    }
+
+    // Same, with another time cap too (drill replies must come back quickly).
+    public PositionAnalysis analyse(String fen, int depth, int moveTimeCapMs) {
         restartIfDead();
         try {
-            return search(fen, depth);
+            return search(fen, depth, moveTimeCapMs);
         } catch (EngineException e) {
             restartQuietly();
             throw e;
@@ -135,13 +140,13 @@ public class UciEngine implements AutoCloseable {
         process = null;
     }
 
-    private PositionAnalysis search(String fen, int depth) {
+    private PositionAnalysis search(String fen, int depth, int moveTimeCapMs) {
         send("position fen " + fen);
         // With both limits Stockfish stops at whichever comes first: depth is the goal,
         // the time cap protects us from positions that take very long.
-        send("go depth " + depth + " movetime " + settings.moveTimeCapMs());
+        send("go depth " + depth + " movetime " + moveTimeCapMs);
 
-        long deadline = System.currentTimeMillis() + settings.moveTimeCapMs() + ANALYSIS_GRACE_MS;
+        long deadline = System.currentTimeMillis() + moveTimeCapMs + ANALYSIS_GRACE_MS;
         UciInfo lastInfo = null;
         String line = readLine(deadline);
         while (!line.startsWith("bestmove")) {
