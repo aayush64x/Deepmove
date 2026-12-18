@@ -41,7 +41,7 @@ public class AnalysisService {
     public String requestAnalysis(long gameId) {
         long configId = currentConfigId();
         if (!analysisRepository.gameExists(gameId)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "game_not_found", "Game " + gameId + " does not exist.");
+            throw ApiException.gameNotFound(gameId);
         }
         if (analysisRepository.isAnalyzedWithConfig(gameId, configId)) {
             return "analyzed";
@@ -57,14 +57,7 @@ public class AnalysisService {
     // Queues every game that was never analysed or whose analysis failed. Returns how many were queued.
     @Transactional
     public int queueUnanalyzedGames() {
-        long configId = currentConfigId();
-        int queuedCount = 0;
-        for (long gameId : analysisRepository.findGamesToQueue()) {
-            if (queue.enqueue(gameId, configId)) {
-                queuedCount++;
-            }
-        }
-        return queuedCount;
+        return queueGames(analysisRepository.findGamesToQueue());
     }
 
     // Queues the given games (used right after an import). Games that already have an open job are

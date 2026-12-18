@@ -27,18 +27,10 @@ public class SyncController {
     @PostMapping("/sync")
     public ResponseEntity<SyncStatus> startSync(@RequestBody(required = false) SyncRequest request) {
         String mode = request == null || request.mode() == null ? "latest20" : request.mode();
-        SyncStatus status = syncService.startImport(toSyncMode(mode));
+        SyncMode syncMode = SyncMode.fromApiValue(mode).orElseThrow(() -> new ApiException(
+                HttpStatus.BAD_REQUEST, "invalid_mode", "Unknown import mode: " + mode + "."));
+        SyncStatus status = syncService.startImport(syncMode);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
-    }
-
-    private static SyncMode toSyncMode(String mode) {
-        if (mode.equals("latest20")) {
-            return SyncMode.LATEST_20;
-        }
-        if (mode.equals("incremental")) {
-            return SyncMode.INCREMENTAL;
-        }
-        throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_mode", "Unknown import mode: " + mode + ".");
     }
 
     @GetMapping("/sync/status")

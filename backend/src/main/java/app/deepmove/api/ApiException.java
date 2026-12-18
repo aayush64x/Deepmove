@@ -14,6 +14,11 @@ public class ApiException extends RuntimeException {
         this.code = code;
     }
 
+    // Used by every endpoint that takes a game id.
+    public static ApiException gameNotFound(long gameId) {
+        return new ApiException(HttpStatus.NOT_FOUND, "game_not_found", "Game " + gameId + " does not exist.");
+    }
+
     public HttpStatus getStatus() {
         return status;
     }

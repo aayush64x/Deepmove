@@ -64,7 +64,6 @@ public class SyncService {
         this.autoAnalyze = autoAnalyze;
     }
 
-
     public SyncStatus getStatus() {
         return status.get();
     }
@@ -112,7 +111,7 @@ public class SyncService {
                     status.get().gamesAdded(), status.get().gamesSkipped());
         } catch (ChessComUnavailableException e) {
             log.warn("Import failed: Chess.com unavailable", e);
-            error = "Could not reach Chess.com. Try again.";
+            error = ChessComUnavailableException.USER_MESSAGE;
         } catch (RuntimeException e) {
             log.error("Import failed", e);
             error = "The import failed. See the backend log for details.";

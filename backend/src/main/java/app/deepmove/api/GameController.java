@@ -2,7 +2,6 @@ package app.deepmove.api;
 
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,8 +40,6 @@ public class GameController {
 
     @GetMapping("/games/{id}")
     public GameDetail getGame(@PathVariable long id) {
-        return gameRepository.findDetail(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "game_not_found",
-                        "Game " + id + " does not exist."));
+        return gameRepository.findDetail(id).orElseThrow(() -> ApiException.gameNotFound(id));
     }
 }

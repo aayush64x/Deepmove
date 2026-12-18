@@ -26,6 +26,6 @@ public class ApiErrorHandler {
         // Log the cause: the user only sees a generic message.
         log.warn("Chess.com unavailable: {}", e.getMessage(), e.getCause());
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                .body(new ErrorResponse("chesscom_unavailable", "Could not reach Chess.com. Try again."));
+                .body(new ErrorResponse("chesscom_unavailable", ChessComUnavailableException.USER_MESSAGE));
     }
 }
