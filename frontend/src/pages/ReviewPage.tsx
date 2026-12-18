@@ -7,7 +7,9 @@ import AnalysisPanel from '../components/AnalysisPanel.tsx'
 import { CancelAnalysisButton, CancelResult } from '../components/CancelAnalysis.tsx'
 import EvalBar from '../components/EvalBar.tsx'
 import EvalGraph from '../components/EvalGraph.tsx'
+import KeyMoments from '../components/KeyMoments.tsx'
 import { isBadMove, isMistakeOrBlunder, labelMarkers } from '../evaluation.ts'
+import { findKeyMoments } from '../keyMoments.ts'
 import { Button, ErrorBox, Loading, Notice } from '../components/ui.tsx'
 import { describeEnding, formatClock, formatDate, formatRating } from '../format.ts'
 
@@ -51,6 +53,11 @@ function GameReplay({ game }: { game: GameDetail }) {
   const nextMistake = mistakePlies.find((ply) => ply > selectedPly)
   const previousMistake = mistakePlies.findLast((ply) => ply < selectedPly)
 
+  const keyMoments = findKeyMoments(game)
+  const keyMomentPlies = keyMoments.map((moment) => moment.ply).sort((a, b) => a - b)
+  const nextKeyMoment = keyMomentPlies.find((ply) => ply > selectedPly)
+  const previousKeyMoment = keyMomentPlies.findLast((ply) => ply < selectedPly)
+
   useKeyboardShortcuts({
     ArrowLeft: () => goTo(selectedPly - 1),
     ArrowRight: () => goTo(selectedPly + 1),
@@ -58,6 +65,8 @@ function GameReplay({ game }: { game: GameDetail }) {
     End: () => goTo(lastPly),
     n: () => nextMistake !== undefined && goTo(nextMistake),
     p: () => previousMistake !== undefined && goTo(previousMistake),
+    k: () => nextKeyMoment !== undefined && goTo(nextKeyMoment),
+    j: () => previousKeyMoment !== undefined && goTo(previousKeyMoment),
   })
 
   const move = selectedPly > 0 ? game.plies[selectedPly - 1] : null
@@ -152,7 +161,7 @@ function GameReplay({ game }: { game: GameDetail }) {
               {isAnalyzed && (
                 <>
                   {' '}
-                  · <kbd>N</kbd> <kbd>P</kbd> next / previous mistake
+                  · <kbd>N</kbd> <kbd>P</kbd> mistakes · <kbd>J</kbd> <kbd>K</kbd> key moments
                 </>
               )}
             </span>
@@ -166,12 +175,18 @@ function GameReplay({ game }: { game: GameDetail }) {
         <div className="side-column">
           {isAnalyzed ? (
             <div className="card eval-graph-card">
-              <EvalGraph game={game} selectedPly={selectedPly} onSelect={goTo} />
+              <EvalGraph game={game} selectedPly={selectedPly} keyMoments={keyMoments} onSelect={goTo} />
               <p className="eval-graph-legend">
-                <span>White's chances over the game. Click to jump.</span>
-                <span>
-                  <span className="legend-dot" aria-hidden="true" />
-                  Your blunders
+                <span>White's chances. Click to jump.</span>
+                <span className="eval-graph-legend-keys">
+                  <span>
+                    <span className="legend-dot legend-dot-key-moment" aria-hidden="true" />
+                    Key moments
+                  </span>
+                  <span>
+                    <span className="legend-dot" aria-hidden="true" />
+                    Your blunders
+                  </span>
                 </span>
               </p>
             </div>
@@ -179,6 +194,14 @@ function GameReplay({ game }: { game: GameDetail }) {
             <AnalyzeGame game={game} />
           )}
           {isAnalyzed && <AnalysisPanel ply={move} playerColor={game.playerColor} />}
+          {isAnalyzed && (
+            <KeyMoments
+              moments={keyMoments}
+              playerColor={game.playerColor}
+              selectedPly={selectedPly}
+              onSelect={goTo}
+            />
+          )}
           <MoveList plies={game.plies} playerColor={game.playerColor} selectedPly={selectedPly} onSelect={goTo} />
         </div>
       </div>

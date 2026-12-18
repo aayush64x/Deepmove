@@ -27,6 +27,7 @@
   --inaccuracy: #a87b00;
   --mistake: #cf6a0c;
   --blunder: #c62828;
+  --key-moment: #3b82d6;
 
   --radius: 10px;
   --radius-small: 7px;
@@ -927,6 +928,93 @@ kbd {
   color: #fff;
 }
 
+/* Key moments beside the board. */
+
+.key-moments-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 8px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.key-moments-header h2 {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.key-moments-steps {
+  display: flex;
+  gap: 4px;
+}
+
+.key-moments-empty {
+  padding: 12px 16px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.key-moments-list {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.key-moment {
+  display: grid;
+  grid-template-columns: minmax(6em, auto) 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: none;
+  border-radius: var(--radius-small);
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.key-moment:hover {
+  background: var(--surface-sunken);
+}
+
+.key-moment.selected {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.key-moment-move {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.key-moment-who {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.key-moment-swing {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.key-moment-swing.good-for-you {
+  color: var(--win);
+}
+
+.key-moment-swing.bad-for-you {
+  color: var(--loss);
+}
+
 /* Analysis panel beside the board. */
 
 .analysis-panel {
@@ -1059,6 +1147,12 @@ kbd {
   stroke-linecap: round;
 }
 
+.eval-graph-key-moment {
+  stroke: var(--key-moment);
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+
 .eval-graph-legend {
   display: flex;
   justify-content: space-between;
@@ -1066,6 +1160,15 @@ kbd {
   margin-top: 8px;
   font-size: 0.8rem;
   color: var(--muted);
+}
+
+.eval-graph-legend-keys {
+  display: flex;
+  gap: 14px;
+}
+
+.legend-dot.legend-dot-key-moment {
+  background: var(--key-moment);
 }
 
 .legend-dot {

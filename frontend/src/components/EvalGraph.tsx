@@ -1,22 +1,24 @@
 import type { MouseEvent } from 'react'
 import type { GameDetail } from '../api/games.ts'
-import { whiteWinPercent } from '../evaluation.ts'
+import { whitePercentsByPly } from '../evaluation.ts'
+import { describeSwing, type KeyMoment } from '../keyMoments.ts'
 
 type Props = {
   game: GameDetail
   selectedPly: number
+  keyMoments: KeyMoment[]
   onSelect: (ply: number) => void
 }
 
 // Size of the drawing in SVG units; the SVG itself stretches to the page width.
 const width = 600
 const height = 80
-// Room above and below the line so the blunder dots at 0% and 100% are not cut off.
-const padding = 5
+// Room above and below the line so the dots at 0% and 100% are not cut off.
+const padding = 7
 
 // White's winning chances after every ply as a line, with the area under it filled white.
 // Click anywhere to jump to that ply.
-export default function EvalGraph({ game, selectedPly, onSelect }: Props) {
+export default function EvalGraph({ game, selectedPly, keyMoments, onSelect }: Props) {
   const percents = whitePercentsByPly(game)
   const lastPly = percents.length - 1
 
@@ -53,6 +55,23 @@ export default function EvalGraph({ game, selectedPly, onSelect }: Props) {
       <polyline className="eval-graph-line" points={linePoints} vectorEffect="non-scaling-stroke" />
       <line className="eval-graph-middle" x1={0} y1={height / 2} x2={width} y2={height / 2} vectorEffect="non-scaling-stroke" />
       <line className="eval-graph-selected" x1={x(selectedPly)} y1={0} x2={x(selectedPly)} y2={height} vectorEffect="non-scaling-stroke" />
+      {/* Key moments are drawn before the blunder dots, a little bigger, so a blunder that was also
+          a turning point shows as a red dot with a blue ring. */}
+      {keyMoments.map((moment) => (
+        <line
+          key={moment.ply}
+          className="eval-graph-key-moment"
+          x1={x(moment.ply)}
+          y1={y(percents[moment.ply])}
+          x2={x(moment.ply)}
+          y2={y(percents[moment.ply])}
+          vectorEffect="non-scaling-stroke"
+        >
+          <title>
+            Key moment: {Math.ceil(moment.ply / 2)}. {moment.san} ({describeSwing(moment)})
+          </title>
+        </line>
+      ))}
       {playerBlunders.map((ply) => (
         // A zero-length line with round caps stays a circle even though the SVG is stretched.
         <line
@@ -71,11 +90,4 @@ export default function EvalGraph({ game, selectedPly, onSelect }: Props) {
       ))}
     </svg>
   )
-}
-
-// Index 0 is the starting position, index N the position after ply N. Missing evals count as even.
-function whitePercentsByPly(game: GameDetail): number[] {
-  const start = game.initialEval ? whiteWinPercent(game.initialEval, game.initialFen) : 50
-  const afterEachPly = game.plies.map((ply) => (ply.analysis ? whiteWinPercent(ply.analysis.evalAfter, ply.fenAfter) : 50))
-  return [start, ...afterEachPly]
 }

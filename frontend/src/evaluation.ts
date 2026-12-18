@@ -1,7 +1,7 @@
 // Helpers that turn engine evaluations and move labels into numbers and text for the page.
 // The win% formula is the one in docs/contracts/slice-2.md.
 
-import type { Color, Evaluation, MoveLabel, Ply } from './api/games.ts'
+import type { Color, Evaluation, GameDetail, MoveLabel, Ply } from './api/games.ts'
 
 // Centipawns (White's view) -> White's winning chances, 0 to 100.
 function winPercentFromCp(cp: number): number {
@@ -22,6 +22,14 @@ export function whiteWinPercent(evaluation: Evaluation, fen: string): number {
     return 0
   }
   return sideToMove(fen) === 'white' ? 0 : 100
+}
+
+// White's winning chances after every ply. Index 0 is the starting position, index N the position
+// after ply N. Missing evals count as even.
+export function whitePercentsByPly(game: GameDetail): number[] {
+  const start = game.initialEval ? whiteWinPercent(game.initialEval, game.initialFen) : 50
+  const afterEachPly = game.plies.map((ply) => (ply.analysis ? whiteWinPercent(ply.analysis.evalAfter, ply.fenAfter) : 50))
+  return [start, ...afterEachPly]
 }
 
 // "+1.4", "-0.6", "M3", "-M2", or "1-0" / "0-1" when the position is checkmate.
