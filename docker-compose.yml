@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: deepmove
+      POSTGRES_USER: deepmove
+      POSTGRES_PASSWORD: deepmove
+    ports:
+      - "5432:5432"
+    volumes:
+      - deepmove-data:/var/lib/postgresql/data
+
+volumes:
+  deepmove-data:

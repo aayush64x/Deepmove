@@ -1,0 +1,19 @@
+import { Route, Routes } from 'react-router-dom'
+import Layout from './components/Layout.tsx'
+import GamesPage from './pages/GamesPage.tsx'
+import ReviewPage from './pages/ReviewPage.tsx'
+import SetupPage from './pages/SetupPage.tsx'
+import SummaryPage from './pages/SummaryPage.tsx'
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<GamesPage />} />
+        <Route path="/setup" element={<SetupPage />} />
+        <Route path="/games/:id" element={<ReviewPage />} />
+        <Route path="/summary" element={<SummaryPage />} />
+      </Route>
+    </Routes>
+  )
+}

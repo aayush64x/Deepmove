@@ -1,0 +1,10 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/deepmove}
+    username: ${DB_USER:deepmove}
+    password: ${DB_PASSWORD:deepmove}
+  flyway:
+    enabled: true
