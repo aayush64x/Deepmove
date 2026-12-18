@@ -15,18 +15,29 @@ export class ApiError extends Error {
   }
 }
 
+const offlineMessage = 'Could not reach the Deepmove backend. Is it running?'
+
 export async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path)
+  const response = await request(path)
   return readResponse<T>(response)
 }
 
 export async function sendJson<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown): Promise<T> {
-  const response = await fetch(path, {
+  const response = await request(path, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
   return readResponse<T>(response)
+}
+
+// fetch only fails outright when nothing answers at all; turn that into a readable message.
+async function request(path: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(path, init)
+  } catch {
+    throw new ApiError(0, 'network_error', offlineMessage)
+  }
 }
 
 async function readResponse<T>(response: Response): Promise<T> {
@@ -37,12 +48,12 @@ async function readResponse<T>(response: Response): Promise<T> {
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
-  const fallbackMessage = `Request failed with status ${response.status}.`
+  const fallbackMessage = `Something went wrong (status ${response.status}).`
   try {
     const body = await response.json()
     return new ApiError(response.status, body.error ?? 'unknown_error', body.message ?? fallbackMessage)
   } catch {
-    // The body was not JSON (for example the dev proxy's page when the backend is down).
-    return new ApiError(response.status, 'unknown_error', fallbackMessage)
+    // The body was not JSON: usually the dev proxy's own error page because the backend is down.
+    return new ApiError(response.status, 'unknown_error', offlineMessage)
   }
 }
