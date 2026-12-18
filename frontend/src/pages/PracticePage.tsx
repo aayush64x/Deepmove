@@ -10,18 +10,30 @@ import {
   type PracticeCheck,
   type PracticePosition,
 } from '../api/practice.ts'
+import type { MotifId } from '../api/weaknesses.ts'
+import MotifTags from '../components/MotifTags.tsx'
 import { Button, EmptyState, ErrorBox, Loading, Notice, PageHeader } from '../components/ui.tsx'
 import { formatLine, labelMarkers } from '../evaluation.ts'
 import { formatDate } from '../format.ts'
+import { motifIds, motifs } from '../motifs.ts'
 
 const bestMoveArrowColor = 'rgba(0, 130, 200, 0.8)'
 
 export default function PracticePage() {
-  const { data: positions, isPending, isError, error } = usePracticePositions()
+  const [motif, setMotif] = useState<MotifId | null>(null)
+  const { data: positions, isPending, isError, error } = usePracticePositions(motif)
   const [index, setIndex] = useState(0)
   // Positions finished this visit, and how many of those were found without showing the answer.
   const [done, setDone] = useState(0)
   const [solved, setSolved] = useState(0)
+
+  function chooseMotif(next: MotifId | null) {
+    setMotif(next)
+    setIndex(0)
+  }
+
+  const subtitle = 'Positions from your games where you made a mistake or blunder. Find a better move.'
+  const filter = <MotifFilter motif={motif} onChange={chooseMotif} />
 
   if (isPending) {
     return <Loading label="Loading your mistakes…" />
@@ -30,7 +42,21 @@ export default function PracticePage() {
     return <ErrorBox title="Could not load practice positions" message={error.message} />
   }
 
-  const subtitle = 'Positions from your games where you made a mistake or blunder. Find a better move.'
+  if (positions.length === 0 && motif) {
+    return (
+      <section>
+        <PageHeader title="Practice" subtitle={subtitle} actions={filter} />
+        <div className="card">
+          <EmptyState
+            title={`No positions for “${motifs[motif].name}”`}
+            action={<Button onClick={() => chooseMotif(null)}>Show all mistakes</Button>}
+          >
+            None of your recent mistakes and blunders has this pattern.
+          </EmptyState>
+        </div>
+      </section>
+    )
+  }
 
   if (positions.length === 0) {
     return (
@@ -52,16 +78,19 @@ export default function PracticePage() {
     )
   }
 
-  const progress = (
-    <span className="practice-progress">
-      {done} done this session · {solved} found
-    </span>
+  const actions = (
+    <>
+      <span className="practice-progress">
+        {done} done this session · {solved} found
+      </span>
+      {filter}
+    </>
   )
 
   if (index >= positions.length) {
     return (
       <section>
-        <PageHeader title="Practice" subtitle={subtitle} actions={progress} />
+        <PageHeader title="Practice" subtitle={subtitle} actions={actions} />
         <div className="card">
           <EmptyState
             title={`You went through all ${positions.length} positions`}
@@ -87,7 +116,7 @@ export default function PracticePage() {
   const position = positions[index]
   return (
     <section>
-      <PageHeader title="Practice" subtitle={subtitle} actions={progress} />
+      <PageHeader title="Practice" subtitle={subtitle} actions={actions} />
       {/* `key` gives every position a fresh board and result. */}
       <PracticeBoard
         key={`${position.gameId}-${position.ply}`}
@@ -214,6 +243,7 @@ function PracticeBoard({ position, number, total, onNext }: BoardProps) {
           <p className="muted">
             {sideToMove} to move · vs {position.opponentUsername} · {formatDate(position.playedAt)}
           </p>
+          <MotifTags tags={position.motifs} />
           {message && <Notice tone="error">{message}</Notice>}
           {checkMove.isPending && <Notice tone="busy">Checking your move…</Notice>}
         </div>
@@ -238,6 +268,24 @@ function PracticeBoard({ position, number, total, onNext }: BoardProps) {
         </Link>
       </div>
     </div>
+  )
+}
+
+function MotifFilter({ motif, onChange }: { motif: MotifId | null; onChange: (motif: MotifId | null) => void }) {
+  return (
+    <select
+      className="select"
+      aria-label="Kind of mistake"
+      value={motif ?? ''}
+      onChange={(event) => onChange((event.target.value || null) as MotifId | null)}
+    >
+      <option value="">All mistakes</option>
+      {motifIds.map((id) => (
+        <option key={id} value={id}>
+          {motifs[id].name}
+        </option>
+      ))}
+    </select>
   )
 }
 

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { getJson, sendJson } from './client.ts'
 import type { Color } from './games.ts'
+import type { MotifId, MoveMotif } from './weaknesses.ts'
 
 // One of the player's own mistakes or blunders, to try again. See docs/contracts/practice.md.
 // The best move's UCI is left out on purpose: the check reveals it.
@@ -15,6 +16,7 @@ export type PracticePosition = {
   bestSan: string
   playedAt: string
   opponentUsername: string
+  motifs: MoveMotif[]
 }
 
 export type PracticeResult = 'best' | 'good' | 'miss'
@@ -31,10 +33,12 @@ export type PracticeCheck = {
 
 export const practiceLimit = 20
 
-export function usePracticePositions() {
+// `motif` keeps only positions with that motif; null means all mistakes.
+export function usePracticePositions(motif: MotifId | null) {
+  const motifParam = motif ? `&motif=${motif}` : ''
   return useQuery({
-    queryKey: ['practice', 'positions'],
-    queryFn: () => getJson<PracticePosition[]>(`/api/practice/positions?limit=${practiceLimit}`),
+    queryKey: ['practice', 'positions', motif],
+    queryFn: () => getJson<PracticePosition[]>(`/api/practice/positions?limit=${practiceLimit}${motifParam}`),
     retry: false,
     // A new list in the middle of a session would shuffle the position on screen.
     refetchOnWindowFocus: false,

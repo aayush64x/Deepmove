@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getJson } from './client.ts'
+import type { MoveMotif } from './weaknesses.ts'
 
 export type Color = 'white' | 'black'
 
@@ -35,6 +36,8 @@ export type MoveAnalysis = {
   winLoss: number
   label: MoveLabel
   flags: MoveFlag[]
+  // Tactical patterns in the player's mistakes and blunders; empty otherwise. See docs/contracts/weaknesses.md.
+  motifs: MoveMotif[]
 }
 
 export type GameSummary = {

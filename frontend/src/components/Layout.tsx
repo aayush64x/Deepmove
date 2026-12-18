@@ -21,6 +21,7 @@ export default function Layout() {
             <NavLink to="/puzzles">Puzzles</NavLink>
             <NavLink to="/openings">Openings</NavLink>
             <NavLink to="/insights">Insights</NavLink>
+            <NavLink to="/weaknesses">Weaknesses</NavLink>
           </nav>
           <HealthBadge />
         </div>

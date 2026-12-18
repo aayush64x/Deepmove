@@ -1,9 +1,12 @@
 import { useInsights, type PhaseInsight } from '../api/insights.ts'
+import { useWeaknesses } from '../api/weaknesses.ts'
 import { Loading, PageHeader } from '../components/ui.tsx'
+import { plural } from '../format.ts'
+import { motifs } from '../motifs.ts'
 
 // Puzzles by theme: links to Lichess themed training (no local puzzle database for now, see
-// docs/PRD.md section 13). The game phase where the player blunders most comes first, then a fixed
-// beginner core, then the other themes.
+// docs/PRD.md section 13). The themes for the player's recurring weaknesses come first, then the game
+// phase where they blunder most, then a fixed beginner core, then the other themes.
 
 type Theme = {
   // Lichess's own theme key: https://lichess.org/training/{key}
@@ -37,24 +40,40 @@ const coreReasons: Record<string, string> = {
 type Suggestion = { theme: Theme; reason: string }
 
 export default function PuzzlesPage() {
-  // Insights only decide the order; the page works without them.
-  const { data: insights, isPending } = useInsights()
+  // Insights and weaknesses only decide the order; the page works without them.
+  const { data: insights, isPending: insightsPending } = useInsights()
+  const { data: weaknesses, isPending: weaknessesPending } = useWeaknesses()
 
-  if (isPending) {
+  if (insightsPending || weaknessesPending) {
     return <Loading label="Loading puzzles…" />
   }
 
+  const suggestions: Suggestion[] = []
+  // A theme already suggested keeps its first reason.
+  function suggest(key: string, reason: string) {
+    if (!suggestions.some((suggestion) => suggestion.theme.key === key)) {
+      suggestions.push({ theme: findTheme(key), reason })
+    }
+  }
+
+  // Recurring motifs come most occurrences first.
+  const recurring = (weaknesses?.motifs ?? []).filter((motif) => motif.status === 'recurring')
+  for (const motif of recurring) {
+    const text = motifs[motif.motif]
+    for (const key of text.themes) {
+      suggest(key, `${text.habit} (${plural(motif.occurrences, 'time')} in ${plural(motif.games, 'game')}).`)
+    }
+  }
   const phases = insights?.byPhase ?? []
   const phase = worstPhase(phases)
-  const suggestions: Suggestion[] = []
   if (phase) {
-    suggestions.push({
-      theme: findTheme(phase.phase),
-      reason: `Most of your blunders happen in the ${phase.phase} (${phase.blunders} of your ${totalBlunders(phases)}).`,
-    })
+    suggest(
+      phase.phase,
+      `Most of your blunders happen in the ${phase.phase} (${phase.blunders} of your ${totalBlunders(phases)}).`,
+    )
   }
   for (const [key, reason] of Object.entries(coreReasons)) {
-    suggestions.push({ theme: findTheme(key), reason })
+    suggest(key, reason)
   }
   const suggestedKeys = new Set(suggestions.map((suggestion) => suggestion.theme.key))
   const others = themes.filter((theme) => !suggestedKeys.has(theme.key))

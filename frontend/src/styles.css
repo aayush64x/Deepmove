@@ -219,6 +219,7 @@ svg:focus-visible {
 
 .page-actions {
   display: flex;
+  align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -1703,6 +1704,193 @@ kbd {
   font-size: 0.88rem;
   color: var(--accent);
   font-weight: 500;
+}
+
+/* Motif tags: the tactical patterns of one move, in Review and Practice. */
+
+.motif-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.motif-tags li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.motif-pill {
+  background: var(--loss-soft);
+  color: var(--loss);
+}
+
+.motif-possible {
+  margin-left: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.motif-detail {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  font: inherit;
+  color: var(--ink);
+}
+
+.select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+
+/* Weaknesses page: a card per recurring motif, then the ones it is too early to call. */
+
+.weakness-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weakness-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 18px 20px;
+}
+
+.weakness-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.weakness-card-head h3 {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.weakness-card .analysis-facts {
+  margin-top: 6px;
+}
+
+.pill-confirmed {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.trend-new {
+  color: var(--warn);
+}
+
+.motif-examples {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.motif-examples li + li {
+  border-top: 1px solid var(--border);
+}
+
+.motif-examples a {
+  display: grid;
+  grid-template-columns: 7.5em 1fr auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 0.88rem;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.12s;
+}
+
+.motif-examples a:hover {
+  background: #faf9f6;
+}
+
+.motif-example-move {
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.motif-example-detail {
+  color: var(--ink-soft);
+}
+
+.motif-example-game {
+  white-space: nowrap;
+}
+
+.scan-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.too-early-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.too-early-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 14em) 1fr auto;
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+}
+
+.too-early-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.too-early-name {
+  font-weight: 600;
+}
+
+.too-early-count {
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 680px) {
+  .weakness-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .motif-examples a,
+  .too-early-list li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
 }
 
 /* Openings page: the board on the left, the moves so far and the next moves on the right. */

@@ -1,5 +1,6 @@
 import type { Color, Ply } from '../api/games.ts'
 import { formatLine, formatPercent, isBadMove, labelMarkers } from '../evaluation.ts'
+import MotifTags from './MotifTags.tsx'
 
 type Props = {
   // The selected ply, or null for the starting position.
@@ -48,6 +49,7 @@ export default function AnalysisPanel({ ply, playerColor }: Props) {
           {analysis.flags.includes('missed_win') && (
             <p>{isPlayer ? 'Your opponent' : 'You'} had just made a mistake, and this move gave most of it back.</p>
           )}
+          <MotifTags tags={analysis.motifs} showDetail />
           <dl className="analysis-facts">
             <dt>Win chance</dt>
             <dd>

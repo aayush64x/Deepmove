@@ -10,6 +10,7 @@ import PuzzlesPage from './pages/PuzzlesPage.tsx'
 import ReviewPage from './pages/ReviewPage.tsx'
 import SetupPage from './pages/SetupPage.tsx'
 import SummaryPage from './pages/SummaryPage.tsx'
+import WeaknessesPage from './pages/WeaknessesPage.tsx'
 
 export default function App() {
   return (
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="/drills/:drillId" element={<DrillPlayPage />} />
         <Route path="/openings" element={<OpeningsPage />} />
         <Route path="/insights" element={<InsightsPage />} />
+        <Route path="/weaknesses" element={<WeaknessesPage />} />
       </Route>
     </Routes>
   )
