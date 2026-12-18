@@ -116,17 +116,47 @@ public class GameRepository {
         return Optional.of(gameId);
     }
 
-    public long countGames() {
-        Long count = jdbcTemplate.queryForObject("SELECT count(*) FROM games", Long.class);
+    public long countGames(GameFilter filter) {
+        List<Object> arguments = new ArrayList<>();
+        String where = whereClause(filter, arguments);
+        Long count = jdbcTemplate.queryForObject("SELECT count(*) FROM games g" + where, Long.class,
+                arguments.toArray());
         return count == null ? 0 : count;
     }
 
     // Newest games first. `page` starts at 0.
-    public List<GameSummary> findPage(int page, int size) {
+    public List<GameSummary> findPage(int page, int size, GameFilter filter) {
+        List<Object> arguments = new ArrayList<>();
+        arguments.add(classifierVersion);
+        String where = whereClause(filter, arguments);
+        arguments.add(size);
+        arguments.add((long) page * size);
         return jdbcTemplate.query(
-                SUMMARY_SELECT + " ORDER BY g.played_at DESC, g.id DESC LIMIT ? OFFSET ?",
+                SUMMARY_SELECT + where + " ORDER BY g.played_at DESC, g.id DESC LIMIT ? OFFSET ?",
                 (resultSet, rowNumber) -> mapSummary(resultSet),
-                classifierVersion, size, (long) page * size);
+                arguments.toArray());
+    }
+
+    // " WHERE ..." for the filters that are set (or ""), adding their values to `arguments`.
+    private static String whereClause(GameFilter filter, List<Object> arguments) {
+        List<String> conditions = new ArrayList<>();
+        if (filter.color() != null) {
+            conditions.add("g.player_color = ?");
+            arguments.add(filter.color());
+        }
+        if (filter.openingFamily() != null) {
+            conditions.add("g.opening_family = ?");
+            arguments.add(filter.openingFamily());
+        }
+        if (!filter.moves().isEmpty()) {
+            // The game's first N moves joined with commas must equal the filter's. SAN has no commas.
+            conditions.add("""
+                    (SELECT string_agg(m.san, ',' ORDER BY m.ply) FROM moves m
+                     WHERE m.game_id = g.id AND m.ply <= ?) = ?""");
+            arguments.add(filter.moves().size());
+            arguments.add(String.join(",", filter.moves()));
+        }
+        return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
     }
 
     public Optional<GameDetail> findDetail(long gameId) {

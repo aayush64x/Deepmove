@@ -42,7 +42,8 @@ position). The tree covers moves 1–10 (plies 1–20), so `moves` may hold at m
 }
 ```
 
-- `fen`: the position after `moves`. `null` when no game reached it.
+- `fen`: the position after `moves` (the start position when `moves` is empty). `null` when no
+  game reached it.
 - `games`: how many of the player's games with this color reached the position.
 - `playerToMove`: whether the next move is the player's (White after an even number of moves).
 - `nextMoves`: each move played next in those games, most games first, then by SAN. Empty when no

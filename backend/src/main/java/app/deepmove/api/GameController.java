@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import app.deepmove.game.GameDetail;
+import app.deepmove.game.GameFilter;
 import app.deepmove.game.GameRepository;
 import app.deepmove.game.GameSummary;
 
@@ -28,14 +29,25 @@ public class GameController {
     @GetMapping("/games")
     public GameListResponse listGames(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
+            @RequestParam(defaultValue = "50") int size,
+            @RequestParam(required = false) String color,
+            @RequestParam(required = false) String moves,
+            @RequestParam(required = false) String openingFamily) {
         // Out-of-range values are corrected instead of rejected: the UI only ever sends sensible ones.
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
 
-        List<GameSummary> games = gameRepository.findPage(safePage, safeSize);
-        long totalGames = gameRepository.countGames();
+        // Filters from docs/contracts/openings.md; a blank value means no filter.
+        GameFilter filter = new GameFilter(
+                blankToNull(color), OpeningsController.parseMoves(moves), blankToNull(openingFamily));
+
+        List<GameSummary> games = gameRepository.findPage(safePage, safeSize, filter);
+        long totalGames = gameRepository.countGames(filter);
         return new GameListResponse(games, safePage, safeSize, totalGames);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 
     @GetMapping("/games/{id}")
