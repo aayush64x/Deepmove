@@ -1620,6 +1620,78 @@ kbd {
   font-weight: 500;
 }
 
+/* Drills: cards grouped by category, then a play view like the practice board. */
+
+.drill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drill-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 16px 18px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.12s, transform 0.12s;
+}
+
+.drill-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.drill-card:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.drill-card-title {
+  font-weight: 650;
+}
+
+.drill-card-goal {
+  flex: 1;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.drill-hint {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-small);
+  background: var(--accent-soft);
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+.drill-hint-button {
+  margin-top: 12px;
+}
+
+.drill-moves {
+  min-height: 180px;
+}
+
+.drill-moves-empty {
+  padding: 12px 16px;
+  font-size: 0.9rem;
+}
+
+.drill-move {
+  cursor: default;
+}
+
+.drill-move:hover {
+  background: none;
+}
+
 /* Openings page: the board on the left, the moves so far and the next moves on the right. */
 
 .filter-line {
