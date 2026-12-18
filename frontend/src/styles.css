@@ -1619,3 +1619,53 @@ kbd {
   font-size: 0.9rem;
   font-weight: 500;
 }
+
+/* Openings page: the board on the left, the moves so far and the next moves on the right. */
+
+.filter-line {
+  margin: -12px 0 16px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.opening-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.opening-line [aria-current='step'] {
+  font-weight: 650;
+}
+
+/* The side column is narrow: plain numbers, no bars, columns as wide as their content. */
+.next-moves-table {
+  table-layout: auto;
+  min-width: 0;
+}
+
+.next-moves-table th:first-child,
+.next-moves-table td:first-child {
+  width: auto;
+}
+
+.next-moves-table tbody tr {
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.next-moves-table tbody tr:hover {
+  background: #faf9f6;
+}
+
+.next-move-link {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.opening-games-link {
+  font-size: 0.9rem;
+  font-weight: 500;
+}

@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.tsx'
 import GamesPage from './pages/GamesPage.tsx'
 import InsightsPage from './pages/InsightsPage.tsx'
+import OpeningsPage from './pages/OpeningsPage.tsx'
 import PracticePage from './pages/PracticePage.tsx'
 import ReviewPage from './pages/ReviewPage.tsx'
 import SetupPage from './pages/SetupPage.tsx'
@@ -16,6 +17,7 @@ export default function App() {
         <Route path="/games/:id" element={<ReviewPage />} />
         <Route path="/summary" element={<SummaryPage />} />
         <Route path="/practice" element={<PracticePage />} />
+        <Route path="/openings" element={<OpeningsPage />} />
         <Route path="/insights" element={<InsightsPage />} />
       </Route>
     </Routes>

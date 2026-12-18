@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   engineUnavailableMessage,
   hasWork,
@@ -10,14 +10,25 @@ import {
   type EngineStatus,
 } from '../api/analysis.ts'
 import { CancelAnalysisButton, CancelResult } from '../components/CancelAnalysis.tsx'
-import { gamesPageSize, needsAnalysis, useGames, type GameSummary, type PlayerMistakes } from '../api/games.ts'
+import {
+  gamesPageSize,
+  hasGameFilters,
+  needsAnalysis,
+  useGames,
+  type GameFilters,
+  type GameSummary,
+  type PlayerMistakes,
+} from '../api/games.ts'
+import { readMoves } from '../api/openings.ts'
 import { useProfile } from '../api/profile.ts'
 import { useStartSync, useSyncStatus, type SyncStatus } from '../api/sync.ts'
 import { Button, EmptyState, ErrorBox, Loading, Notice, PageHeader, Spinner } from '../components/ui.tsx'
-import { describeEnding, formatDate, formatRating, formatShortDate, moveCount, plural } from '../format.ts'
+import { describeEnding, formatDate, formatLine, formatRating, formatShortDate, moveCount, plural } from '../format.ts'
 
 export default function GamesPage() {
   const { data: profile, isPending, isError, error } = useProfile()
+  const [searchParams] = useSearchParams()
+  const filters = readFilters(searchParams)
 
   if (isPending) {
     return <Loading label="Loading your profile…" />
@@ -40,20 +51,63 @@ export default function GamesPage() {
           </>
         }
       />
-      <GamesList />
+      {hasGameFilters(filters) && (
+        <p className="filter-line">
+          {describeFilters(filters)} · <Link to="/">Clear filter</Link>
+        </p>
+      )}
+      {/* A new filter starts again on the first page. */}
+      <GamesList key={searchParams.toString()} filters={filters} />
     </section>
   )
 }
 
-function GamesList() {
+// Filters come from links on the Openings and Insights pages: /?color=white&moves=e4,e5 or /?openingFamily=…
+function readFilters(searchParams: URLSearchParams): GameFilters {
+  const color = searchParams.get('color')
+  return {
+    color: color === 'white' || color === 'black' ? color : null,
+    moves: readMoves(searchParams.get('moves')),
+    openingFamily: searchParams.get('openingFamily') || null,
+  }
+}
+
+// "Showing games after 1. e4 e5 as White", "Showing Caro Kann Defense games".
+function describeFilters({ color, moves, openingFamily }: GameFilters): string {
+  let text = openingFamily ? `Showing ${openingFamily} games` : 'Showing games'
+  if (moves.length > 0) {
+    text += ` after ${formatLine(moves)}`
+  }
+  if (color) {
+    text += ` as ${color === 'white' ? 'White' : 'Black'}`
+  }
+  return text
+}
+
+function GamesList({ filters }: { filters: GameFilters }) {
   const [page, setPage] = useState(0)
-  const { data, isPending, isError, error } = useGames(page)
+  const { data, isPending, isError, error } = useGames(page, filters)
+  const filtered = hasGameFilters(filters)
 
   if (isPending) {
     return <Loading label="Loading games…" />
   }
   if (isError) {
     return <ErrorBox title="Could not load your games" message={error.message} />
+  }
+  if (data.totalGames === 0 && filtered) {
+    return (
+      <div className="card">
+        <EmptyState
+          title="No games match this filter"
+          action={
+            <Link to="/" className="button button-secondary">
+              Show all games
+            </Link>
+          }
+        />
+      </div>
+    )
   }
   if (data.totalGames === 0) {
     return (
@@ -66,8 +120,9 @@ function GamesList() {
   }
 
   const pageCount = Math.ceil(data.totalGames / gamesPageSize)
-  // Only this page's games are known here. With more pages, assume there may be something to analyze.
-  const nothingToAnalyze = pageCount === 1 && !data.games.some((game) => needsAnalysis(game.analysisStatus))
+  // Only this page's games are known here. With more pages, or a filter that hides games, assume there
+  // may be something to analyze.
+  const nothingToAnalyze = !filtered && pageCount === 1 && !data.games.some((game) => needsAnalysis(game.analysisStatus))
   return (
     <>
       <div className="card action-panel">

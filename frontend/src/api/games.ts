@@ -51,6 +51,8 @@ export type GameSummary = {
   timeControl: string
   eco: string | null
   openingName: string | null
+  // The opening name cut down to its family, e.g. "Caro Kann Defense". See docs/contracts/openings.md.
+  openingFamily: string | null
   plyCount: number
   analysisStatus: AnalysisStatus
   playerMistakes: PlayerMistakes | null
@@ -81,12 +83,41 @@ export type GameDetail = GameSummary & {
 
 export const gamesPageSize = 50
 
-export function useGames(page: number) {
+// Optional filters for the games list, combined with AND. Empty means no filter.
+export type GameFilters = {
+  color: Color | null
+  // The game's first moves, in SAN.
+  moves: string[]
+  openingFamily: string | null
+}
+
+export const noGameFilters: GameFilters = { color: null, moves: [], openingFamily: null }
+
+export function hasGameFilters(filters: GameFilters): boolean {
+  return filters.color !== null || filters.moves.length > 0 || filters.openingFamily !== null
+}
+
+export function useGames(page: number, filters: GameFilters = noGameFilters) {
   return useQuery({
-    queryKey: ['games', 'list', page],
-    queryFn: () => getJson<GamesPage>(`/api/games?page=${page}&size=${gamesPageSize}`),
+    queryKey: ['games', 'list', page, filters],
+    queryFn: () => getJson<GamesPage>(`/api/games?${gamesQuery(page, filters)}`),
     retry: false,
   })
+}
+
+function gamesQuery(page: number, filters: GameFilters): string {
+  const parts = [`page=${page}`, `size=${gamesPageSize}`]
+  if (filters.color) {
+    parts.push(`color=${filters.color}`)
+  }
+  if (filters.moves.length > 0) {
+    // Each move on its own, so the commas between them stay separators.
+    parts.push(`moves=${filters.moves.map(encodeURIComponent).join(',')}`)
+  }
+  if (filters.openingFamily) {
+    parts.push(`openingFamily=${encodeURIComponent(filters.openingFamily)}`)
+  }
+  return parts.join('&')
 }
 
 export function useGame(id: string) {

@@ -55,3 +55,14 @@ export function moveCount(plyCount: number): number {
 export function plural(count: number, word: string, pluralWord = `${word}s`): string {
   return `${count} ${count === 1 ? word : pluralWord}`
 }
+
+// A move with its number: moveLabel(0, 'e4') -> "1. e4", moveLabel(1, 'e5') -> "1... e5".
+export function moveLabel(index: number, san: string): string {
+  const number = Math.floor(index / 2) + 1
+  return index % 2 === 0 ? `${number}. ${san}` : `${number}... ${san}`
+}
+
+// A line of moves with numbers before White's: ['e4', 'e5', 'Nf3'] -> "1. e4 e5 2. Nf3".
+export function formatLine(moves: string[]): string {
+  return moves.map((san, index) => (index % 2 === 0 ? `${index / 2 + 1}. ${san}` : san)).join(' ')
+}
