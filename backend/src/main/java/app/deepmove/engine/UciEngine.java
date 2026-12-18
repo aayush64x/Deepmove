@@ -100,9 +100,14 @@ public class UciEngine implements AutoCloseable {
     // On a timeout or a crashed process the engine is restarted and the error is thrown,
     // so the caller's job fails and is retried later.
     public PositionAnalysis analyse(String fen) {
+        return analyse(fen, settings.depth());
+    }
+
+    // Same, at another depth than the configured one (practice checks use a quicker search).
+    public PositionAnalysis analyse(String fen, int depth) {
         restartIfDead();
         try {
-            return search(fen);
+            return search(fen, depth);
         } catch (EngineException e) {
             restartQuietly();
             throw e;
@@ -130,11 +135,11 @@ public class UciEngine implements AutoCloseable {
         process = null;
     }
 
-    private PositionAnalysis search(String fen) {
+    private PositionAnalysis search(String fen, int depth) {
         send("position fen " + fen);
         // With both limits Stockfish stops at whichever comes first: depth is the goal,
         // the time cap protects us from positions that take very long.
-        send("go depth " + settings.depth() + " movetime " + settings.moveTimeCapMs());
+        send("go depth " + depth + " movetime " + settings.moveTimeCapMs());
 
         long deadline = System.currentTimeMillis() + settings.moveTimeCapMs() + ANALYSIS_GRACE_MS;
         UciInfo lastInfo = null;

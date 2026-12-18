@@ -1,9 +1,5 @@
 package app.deepmove.analysis;
 
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +13,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import app.deepmove.engine.StockfishFinder;
 import app.deepmove.importer.ChessComClient;
 import app.deepmove.importer.ChessComFixtures;
 import app.deepmove.importer.GameImporter;
@@ -48,7 +45,7 @@ class StockfishIntegrationTest {
     private static final String WHITE_WIN_UUID = "5f1c0a2e-d93b-11f1-9c11-6cfe544c0428";
     private static final long TIMEOUT_MS = 120_000;
 
-    private static final String STOCKFISH = findStockfish();
+    private static final String STOCKFISH = StockfishFinder.find();
 
     @Autowired
     private MockMvc mockMvc;
@@ -136,28 +133,5 @@ class StockfishIntegrationTest {
             Thread.sleep(200);
         }
         throw new AssertionError("Analysis did not finish in " + TIMEOUT_MS + " ms");
-    }
-
-    // Looks for a `stockfish` executable on PATH and in the usual install folders
-    // (Debian/Ubuntu put it in /usr/games, Homebrew in /opt/homebrew/bin or /usr/local/bin).
-    private static String findStockfish() {
-        List<String> folders = new ArrayList<>();
-        String path = System.getenv("PATH");
-        if (path != null) {
-            for (String folder : path.split(File.pathSeparator)) {
-                folders.add(folder);
-            }
-        }
-        folders.add("/usr/games");
-        folders.add("/opt/homebrew/bin");
-        folders.add("/usr/local/bin");
-
-        for (String folder : folders) {
-            File candidate = new File(folder, "stockfish");
-            if (candidate.isFile() && candidate.canExecute()) {
-                return candidate.getAbsolutePath();
-            }
-        }
-        return null;
     }
 }

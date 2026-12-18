@@ -110,7 +110,8 @@ public class MoveClassifier {
 
     // Rule 1. `moverIsSideToMove` tells us how to read "mate 0" (the side to move is checkmated):
     // in the position after the mover's move, mate 0 means the mover delivered checkmate.
-    static double winPercentForMover(Eval eval, boolean moverIsWhite, boolean moverIsSideToMove) {
+    // Public because practice (PracticeJudge) judges a try with the same curve.
+    public static double winPercentForMover(Eval eval, boolean moverIsWhite, boolean moverIsSideToMove) {
         if (eval.mate() != null) {
             return hasMateFor(eval, moverIsWhite, moverIsSideToMove) ? 100 : 0;
         }

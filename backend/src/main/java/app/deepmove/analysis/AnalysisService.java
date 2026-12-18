@@ -115,8 +115,7 @@ public class AnalysisService {
     // Tries to start Stockfish again if it was missing, so installing it needs no backend restart.
     private void requireEngine() {
         if (!enginePool.ensureAvailable()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "engine_unavailable",
-                    "Stockfish was not found. Install it with: brew install stockfish");
+            throw ApiException.engineUnavailable();
         }
     }
 }

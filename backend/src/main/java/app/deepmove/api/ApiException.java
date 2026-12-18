@@ -19,6 +19,12 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.NOT_FOUND, "game_not_found", "Game " + gameId + " does not exist.");
     }
 
+    // Stockfish cannot be started. Shared by the analysis and practice endpoints, so the body is the same.
+    public static ApiException engineUnavailable() {
+        return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "engine_unavailable",
+                "Stockfish was not found. Install it with: brew install stockfish");
+    }
+
     public HttpStatus getStatus() {
         return status;
     }
