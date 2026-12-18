@@ -18,3 +18,21 @@ deepmove:
     # Only these games are imported: standard chess with a 10 minute clock and no increment.
     rules: chess
     time-control: "600"
+  # Stockfish (docs/contracts/slice-2.md). Without Stockfish the app still runs; analysis answers 503.
+  engine:
+    path: stockfish            # binary name (looked up on PATH) or full path
+    depth: 18                  # search depth per position
+    move-time-cap-ms: 10000    # Stockfish stops at the depth or after this time, whichever comes first
+    threads: 1                 # Stockfish Threads per process
+    hash-mb: 128               # Stockfish Hash per process
+    pool-size: 2               # number of Stockfish processes, i.e. games analysed at the same time
+  # Move labels. Thresholds are win-percentage points lost by one move.
+  # After changing anything here, bump `version` and call POST /api/analysis/reclassify.
+  classifier:
+    version: 1
+    inaccuracy: 5
+    mistake: 10
+    blunder: 20
+    decided: 97
+  analysis:
+    worker-enabled: true       # the tests turn this off (see pom.xml)

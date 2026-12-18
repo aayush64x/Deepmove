@@ -1,5 +1,6 @@
 package app.deepmove.game;
 
+import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -12,6 +13,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import app.deepmove.classification.ClassifierSettings;
+import app.deepmove.engine.Eval;
 import app.deepmove.pgn.ParsedPly;
 
 // Reads and writes the `games` and `moves` tables.
@@ -19,16 +22,57 @@ import app.deepmove.pgn.ParsedPly;
 @Repository
 public class GameRepository {
 
-    private static final String SUMMARY_COLUMNS = """
-            id, played_at, url, player_color, white_username, black_username,
-            white_rating, black_rating, player_result, result_reason, time_control,
-            eco, opening_name, ply_count, analysis_status
+    // Columns of GameSummary, plus the player's mistake counts from the game's current analysis
+    // (its analysis config and the current classifier version). Callers add WHERE / ORDER BY.
+    private static final String SUMMARY_SELECT = """
+            SELECT g.id, g.played_at, g.url, g.player_color, g.white_username, g.black_username,
+                   g.white_rating, g.black_rating, g.player_result, g.result_reason, g.time_control,
+                   g.eco, g.opening_name, g.ply_count, g.analysis_status, g.analysis_config_id,
+                   counts.inaccuracies, counts.mistakes, counts.blunders
+            FROM games g
+            LEFT JOIN LATERAL (
+                SELECT count(*) FILTER (WHERE ma.label = 'inaccuracy') AS inaccuracies,
+                       count(*) FILTER (WHERE ma.label = 'mistake') AS mistakes,
+                       count(*) FILTER (WHERE ma.label = 'blunder') AS blunders
+                FROM move_analyses ma
+                JOIN moves m ON m.game_id = ma.game_id AND m.ply = ma.ply
+                WHERE ma.game_id = g.id
+                  AND ma.config_id = g.analysis_config_id
+                  AND ma.classifier_version = ?
+                  AND m.color = g.player_color
+            ) counts ON true
+            """;
+
+    // One row per ply with its analysis, if any. Move k is played from position k-1 and leads to
+    // position k, so the eval after the move is position k, and the engine's best move (what should
+    // have been played instead) belongs to position k-1.
+    private static final String PLIES_SELECT = """
+            SELECT m.ply, m.color, m.san, m.uci, m.fen_after, m.clock_ms,
+                   after_eval.cp AS after_cp, after_eval.mate AS after_mate,
+                   before_eval.best_uci, before_eval.pv_san,
+                   ma.win_before, ma.win_after, ma.win_loss, ma.label, ma.flags
+            FROM moves m
+            JOIN games g ON g.id = m.game_id
+            LEFT JOIN position_evals after_eval
+                   ON after_eval.game_id = m.game_id AND after_eval.ply = m.ply
+                  AND after_eval.config_id = g.analysis_config_id
+            LEFT JOIN position_evals before_eval
+                   ON before_eval.game_id = m.game_id AND before_eval.ply = m.ply - 1
+                  AND before_eval.config_id = g.analysis_config_id
+            LEFT JOIN move_analyses ma
+                   ON ma.game_id = m.game_id AND ma.ply = m.ply
+                  AND ma.config_id = g.analysis_config_id AND ma.classifier_version = ?
+            WHERE m.game_id = ?
+            ORDER BY m.ply
             """;
 
     private final JdbcTemplate jdbcTemplate;
+    private final int classifierVersion;
 
-    public GameRepository(JdbcTemplate jdbcTemplate) {
+    public GameRepository(JdbcTemplate jdbcTemplate, ClassifierSettings classifierSettings) {
         this.jdbcTemplate = jdbcTemplate;
+        // Labels are read for the current classifier version only (see POST /api/analysis/reclassify).
+        this.classifierVersion = classifierSettings.version();
     }
 
     // Stores the game and its moves together, so we never keep a game without its moves.
@@ -80,16 +124,16 @@ public class GameRepository {
     // Newest games first. `page` starts at 0.
     public List<GameSummary> findPage(int page, int size) {
         return jdbcTemplate.query(
-                "SELECT " + SUMMARY_COLUMNS + " FROM games ORDER BY played_at DESC, id DESC LIMIT ? OFFSET ?",
+                SUMMARY_SELECT + " ORDER BY g.played_at DESC, g.id DESC LIMIT ? OFFSET ?",
                 (resultSet, rowNumber) -> mapSummary(resultSet),
-                size, (long) page * size);
+                classifierVersion, size, (long) page * size);
     }
 
     public Optional<GameDetail> findDetail(long gameId) {
         List<GameSummary> summaries = jdbcTemplate.query(
-                "SELECT " + SUMMARY_COLUMNS + " FROM games WHERE id = ?",
+                SUMMARY_SELECT + " WHERE g.id = ?",
                 (resultSet, rowNumber) -> mapSummary(resultSet),
-                gameId);
+                classifierVersion, gameId);
         if (summaries.isEmpty()) {
             return Optional.empty();
         }
@@ -97,17 +141,74 @@ public class GameRepository {
         String initialFen = jdbcTemplate.queryForObject(
                 "SELECT initial_fen FROM games WHERE id = ?", String.class, gameId);
         List<GamePly> plies = jdbcTemplate.query(
-                "SELECT ply, color, san, uci, fen_after, clock_ms FROM moves WHERE game_id = ? ORDER BY ply",
-                (resultSet, rowNumber) -> new GamePly(
-                        resultSet.getInt("ply"),
-                        resultSet.getString("color"),
-                        resultSet.getString("san"),
-                        resultSet.getString("uci"),
-                        resultSet.getString("fen_after"),
-                        resultSet.getObject("clock_ms", Integer.class)),
-                gameId);
+                PLIES_SELECT,
+                (resultSet, rowNumber) -> mapPly(resultSet),
+                classifierVersion, gameId);
 
-        return Optional.of(GameDetail.of(summaries.get(0), initialFen, plies));
+        return Optional.of(GameDetail.of(summaries.get(0), initialFen, findInitialEval(gameId), plies));
+    }
+
+    // The eval of position 0 (the start position) from the game's current analysis, or null.
+    private Eval findInitialEval(long gameId) {
+        List<Eval> evals = jdbcTemplate.query("""
+                SELECT pe.cp, pe.mate
+                FROM position_evals pe
+                JOIN games g ON g.id = pe.game_id AND g.analysis_config_id = pe.config_id
+                WHERE pe.game_id = ? AND pe.ply = 0
+                """,
+                (resultSet, rowNumber) -> new Eval(
+                        resultSet.getObject("cp", Integer.class),
+                        resultSet.getObject("mate", Integer.class)),
+                gameId);
+        return evals.isEmpty() ? null : evals.get(0);
+    }
+
+    private static GamePly mapPly(ResultSet resultSet) throws SQLException {
+        return new GamePly(
+                resultSet.getInt("ply"),
+                resultSet.getString("color"),
+                resultSet.getString("san"),
+                resultSet.getString("uci"),
+                resultSet.getString("fen_after"),
+                resultSet.getObject("clock_ms", Integer.class),
+                mapPlyAnalysis(resultSet));
+    }
+
+    // Null when the move has no label yet (not analyzed, or not reclassified for this version).
+    private static PlyAnalysis mapPlyAnalysis(ResultSet resultSet) throws SQLException {
+        String label = resultSet.getString("label");
+        if (label == null) {
+            return null;
+        }
+
+        Eval evalAfter = new Eval(
+                resultSet.getObject("after_cp", Integer.class),
+                resultSet.getObject("after_mate", Integer.class));
+
+        // pv_san is "Nf3 Nc6 O-O": the first move is the best move itself. Empty in a position with no moves.
+        String pvSan = resultSet.getString("pv_san");
+        List<String> bestLine = new ArrayList<>();
+        if (pvSan != null && !pvSan.isBlank()) {
+            bestLine = List.of(pvSan.trim().split(" "));
+        }
+        String bestSan = bestLine.isEmpty() ? null : bestLine.get(0);
+
+        List<String> flags = new ArrayList<>();
+        Array flagsArray = resultSet.getArray("flags");
+        if (flagsArray != null) {
+            flags = List.of((String[]) flagsArray.getArray());
+        }
+
+        return new PlyAnalysis(
+                evalAfter,
+                resultSet.getString("best_uci"),
+                bestSan,
+                bestLine,
+                resultSet.getDouble("win_before"),
+                resultSet.getDouble("win_after"),
+                resultSet.getDouble("win_loss"),
+                label,
+                flags);
     }
 
     // The table stores white and black; the API speaks of the player and the opponent.
@@ -135,6 +236,18 @@ public class GameRepository {
                 resultSet.getString("eco"),
                 resultSet.getString("opening_name"),
                 resultSet.getInt("ply_count"),
-                resultSet.getString("analysis_status"));
+                resultSet.getString("analysis_status"),
+                mapPlayerMistakes(resultSet));
+    }
+
+    // Null when the game has no analysis yet.
+    private static PlayerMistakes mapPlayerMistakes(ResultSet resultSet) throws SQLException {
+        if (resultSet.getObject("analysis_config_id") == null) {
+            return null;
+        }
+        return new PlayerMistakes(
+                resultSet.getInt("inaccuracies"),
+                resultSet.getInt("mistakes"),
+                resultSet.getInt("blunders"));
     }
 }

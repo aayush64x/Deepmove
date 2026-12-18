@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { gamesPageSize, useGames, type GameSummary } from '../api/games.ts'
+import { engineUnavailableMessage, hasWork, useAnalysisStatus, useQueueUnanalyzed, type EngineStatus } from '../api/analysis.ts'
+import { gamesPageSize, needsAnalysis, useGames, type GameSummary, type PlayerMistakes } from '../api/games.ts'
 import { useProfile } from '../api/profile.ts'
 import { useStartSync, useSyncStatus, type SyncStatus } from '../api/sync.ts'
 import { describeEnding, formatDate, formatRating, moveCount } from '../format.ts'
@@ -81,8 +82,11 @@ function GamesList() {
   }
 
   const pageCount = Math.ceil(data.totalGames / gamesPageSize)
+  // Only this page's games are known here. With more pages, assume there may be something to analyze.
+  const nothingToAnalyze = pageCount === 1 && !data.games.some((game) => needsAnalysis(game.analysisStatus))
   return (
     <>
+      <AnalysisControls nothingToAnalyze={nothingToAnalyze} />
       <GamesTable games={data.games} />
       {pageCount > 1 && (
         <div className="paging">
@@ -101,6 +105,48 @@ function GamesList() {
   )
 }
 
+function AnalysisControls({ nothingToAnalyze }: { nothingToAnalyze: boolean }) {
+  const { data: status } = useAnalysisStatus()
+  const queueUnanalyzed = useQueueUnanalyzed()
+  const engineAvailable = status?.engineAvailable ?? false
+  const disabled = !engineAvailable || nothingToAnalyze || hasWork(status) || queueUnanalyzed.isPending
+
+  return (
+    <div className="import">
+      <button type="button" onClick={() => queueUnanalyzed.mutate()} disabled={disabled}>
+        Analyze all
+      </button>
+      {queueUnanalyzed.isError ? (
+        <span className="error">{queueUnanalyzed.error.message}</span>
+      ) : (
+        status && <EngineStatusLine status={status} />
+      )}
+    </div>
+  )
+}
+
+function EngineStatusLine({ status }: { status: EngineStatus }) {
+  if (!status.engineAvailable) {
+    return <span className="error">{engineUnavailableMessage}</span>
+  }
+  if (status.running.length > 0) {
+    const gamesDone = status.batchSize - status.queued - status.running.length
+    const progress = status.running.map((game) => `${game.pliesDone}/${game.pliesTotal}`).join(', ')
+    return (
+      <span>
+        Analyzing game {gamesDone + 1} of {status.batchSize} · {progress} moves
+      </span>
+    )
+  }
+  if (status.queued > 0) {
+    return <span>Waiting for the engine · {status.queued} games queued</span>
+  }
+  if (status.failed > 0) {
+    return <span className="error">Analysis failed for {status.failed} games. Analyze all tries them again.</span>
+  }
+  return null
+}
+
 function GamesTable({ games }: { games: GameSummary[] }) {
   const navigate = useNavigate()
 
@@ -115,6 +161,7 @@ function GamesTable({ games }: { games: GameSummary[] }) {
           <th>Ended by</th>
           <th>Opening</th>
           <th>Moves</th>
+          <th>Analysis</th>
         </tr>
       </thead>
       <tbody>
@@ -132,9 +179,38 @@ function GamesTable({ games }: { games: GameSummary[] }) {
             <td>{describeEnding(game.resultReason)}</td>
             <td>{game.openingName ?? game.eco ?? '—'}</td>
             <td>{moveCount(game.plyCount)}</td>
+            <td className="analysis-cell">
+              <AnalysisCell game={game} />
+            </td>
           </tr>
         ))}
       </tbody>
     </table>
   )
+}
+
+const statusNames: Record<GameSummary['analysisStatus'], string> = {
+  not_analyzed: 'not analyzed',
+  queued: 'queued',
+  analyzing: 'analyzing',
+  analyzed: 'analyzed',
+  failed: 'failed',
+}
+
+// A status chip, and for analyzed games the player's mistakes: "2 ?? · 1 ? · 3 ?!".
+function AnalysisCell({ game }: { game: GameSummary }) {
+  return (
+    <>
+      <span className={`chip chip-${game.analysisStatus}`}>{statusNames[game.analysisStatus]}</span>
+      {game.playerMistakes && <span className="mistake-counts">{describeMistakes(game.playerMistakes)}</span>}
+    </>
+  )
+}
+
+function describeMistakes(counts: PlayerMistakes): string {
+  const parts: string[] = []
+  if (counts.blunders > 0) parts.push(`${counts.blunders} ??`)
+  if (counts.mistakes > 0) parts.push(`${counts.mistakes} ?`)
+  if (counts.inaccuracies > 0) parts.push(`${counts.inaccuracies} ?!`)
+  return parts.length > 0 ? parts.join(' · ') : 'no mistakes'
 }

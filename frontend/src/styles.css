@@ -203,14 +203,199 @@ button:disabled {
   background: none;
 }
 
+.move.player-move {
+  font-weight: 600;
+}
+
 .move.selected {
   background: #ffe680;
   font-weight: bold;
 }
 
+/* Move labels: ?! inaccuracy, ? mistake, ?? blunder. Used in the move list and the analysis panel. */
+
+.label-inaccuracy {
+  color: #b08900;
+  font-weight: bold;
+}
+
+.label-mistake {
+  color: #d9730d;
+  font-weight: bold;
+}
+
+.label-blunder {
+  color: #c62828;
+  font-weight: bold;
+}
+
+.label-best,
+.label-good {
+  color: #1d6b1d;
+}
+
+/* Analysis status chips on the games page. */
+
+.chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  background: #eee;
+  color: #555;
+  white-space: nowrap;
+}
+
+.chip-queued,
+.chip-analyzing {
+  background: #e3ecff;
+  color: #2348a8;
+}
+
+.chip-analyzed {
+  background: #dff3df;
+  color: #1d6b1d;
+}
+
+.chip-failed {
+  background: #fbe0e0;
+  color: #9b1c1c;
+}
+
+.analysis-cell {
+  white-space: nowrap;
+}
+
+.mistake-counts {
+  margin-left: 8px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+/* Eval bar beside the board. Black is the background; the white part grows from White's side. */
+
+.board-row {
+  display: flex;
+  gap: 6px;
+}
+
+.board {
+  flex: 1;
+  min-width: 0;
+}
+
+.eval-bar {
+  position: relative;
+  width: 24px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  background: #403d39;
+  border: 1px solid #999;
+  overflow: hidden;
+}
+
+.eval-bar.white-at-bottom {
+  justify-content: flex-end;
+}
+
+.eval-bar-white {
+  background: #fff;
+  transition: height 0.2s;
+}
+
+.eval-bar-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  font-size: 0.65rem;
+  font-weight: bold;
+  text-align: center;
+}
+
+.eval-bar-label.on-white {
+  color: #222;
+}
+
+.eval-bar-label.on-black {
+  color: #fff;
+}
+
+/* Eval graph above the board. */
+
+.eval-graph {
+  display: block;
+  width: 100%;
+  height: 80px;
+  margin-bottom: 12px;
+  background: #403d39;
+  border: 1px solid #999;
+  cursor: pointer;
+}
+
+.eval-graph-area {
+  fill: #fff;
+}
+
+.eval-graph-line {
+  fill: none;
+  stroke: #888;
+  stroke-width: 1;
+}
+
+.eval-graph-middle {
+  stroke: #999;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.eval-graph-selected {
+  stroke: #2a7de1;
+  stroke-width: 2;
+}
+
+.eval-graph-blunder {
+  stroke: #c62828;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+/* Analysis panel under the board. */
+
+.key-hint {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #777;
+}
+
+.analysis-panel {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: #fff;
+  border: 1px solid #ddd;
+}
+
+.analysis-panel p {
+  margin: 6px 0;
+}
+
+.analysis-facts {
+  font-size: 0.9rem;
+  color: #555;
+}
+
 @media (max-width: 760px) {
   .review {
     flex-direction: column;
+  }
+
+  .games-table th:nth-child(5),
+  .games-table td:nth-child(5),
+  .games-table th:nth-child(6),
+  .games-table td:nth-child(6) {
+    display: none;
   }
 
   .move-list {

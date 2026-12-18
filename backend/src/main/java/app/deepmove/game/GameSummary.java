@@ -3,6 +3,7 @@ package app.deepmove.game;
 import java.time.Instant;
 
 // One game in the games list, seen from the player's side (see docs/contracts/slice-1-import.md).
+// `playerMistakes` is null until the game is analyzed (docs/contracts/slice-2.md).
 public record GameSummary(
         long id,
         Instant playedAt,
@@ -18,5 +19,6 @@ public record GameSummary(
         String eco,
         String openingName,
         int plyCount,
-        String analysisStatus) {
+        String analysisStatus,
+        PlayerMistakes playerMistakes) {
 }

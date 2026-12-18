@@ -68,6 +68,18 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <!-- Tests never use the real Stockfish or the background worker, so they give the same
+                 result on every machine. StockfishIntegrationTest turns both back on for itself. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <deepmove.engine.path>stockfish-disabled-in-tests</deepmove.engine.path>
+                        <deepmove.analysis.worker-enabled>false</deepmove.analysis.worker-enabled>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

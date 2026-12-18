@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Chessboard } from 'react-chessboard'
-import { useGame, type GameDetail, type Ply } from '../api/games.ts'
+import { engineUnavailableMessage, useAnalysisStatus, useAnalyzeGame } from '../api/analysis.ts'
+import { isAnalysisPending, useGame, type Color, type GameDetail, type Ply } from '../api/games.ts'
+import AnalysisPanel from '../components/AnalysisPanel.tsx'
+import EvalBar from '../components/EvalBar.tsx'
+import EvalGraph from '../components/EvalGraph.tsx'
+import { isBadMove, isMistakeOrBlunder, labelMarkers } from '../evaluation.ts'
 import { describeEnding, formatClock, formatDate, formatRating } from '../format.ts'
+
+const bestMoveArrowColor = 'rgba(0, 130, 200, 0.8)'
 
 export default function ReviewPage() {
   const { id = '' } = useParams()
@@ -27,31 +34,52 @@ function GameReplay({ game }: { game: GameDetail }) {
   // 0 is the starting position; N is the position after game.plies[N - 1].
   const [selectedPly, setSelectedPly] = useState(0)
   const lastPly = game.plies.length
+  const isAnalyzed = game.analysisStatus === 'analyzed'
 
   function goTo(ply: number) {
     setSelectedPly(Math.max(0, Math.min(lastPly, ply)))
   }
 
-  useArrowKeys(selectedPly, lastPly, goTo)
+  // The player's mistakes and blunders, for the "Next mistake" / "Previous mistake" buttons.
+  const mistakePlies = game.plies
+    .filter((ply) => ply.color === game.playerColor && isMistakeOrBlunder(ply))
+    .map((ply) => ply.ply)
+  const nextMistake = mistakePlies.find((ply) => ply > selectedPly)
+  const previousMistake = mistakePlies.findLast((ply) => ply < selectedPly)
+
+  useKeyboardShortcuts({
+    ArrowLeft: () => goTo(selectedPly - 1),
+    ArrowRight: () => goTo(selectedPly + 1),
+    Home: () => goTo(0),
+    End: () => goTo(lastPly),
+    n: () => nextMistake !== undefined && goTo(nextMistake),
+    p: () => previousMistake !== undefined && goTo(previousMistake),
+  })
 
   const move = selectedPly > 0 ? game.plies[selectedPly - 1] : null
   const position = move ? move.fenAfter : game.initialFen
+  const evaluation = move ? move.analysis?.evalAfter : game.initialEval
 
   return (
     <section>
       <GameHeader game={game} />
+      {isAnalyzed ? <EvalGraph game={game} selectedPly={selectedPly} onSelect={goTo} /> : <AnalyzeGame game={game} />}
       <div className="review">
         <div className="board-column">
-          <div className="board">
-            <Chessboard
-              options={{
-                position,
-                boardOrientation: game.playerColor,
-                allowDragging: false,
-                allowDrawingArrows: false,
-                squareStyles: move ? lastMoveHighlight(move.uci) : {},
-              }}
-            />
+          <div className="board-row">
+            {evaluation && <EvalBar evaluation={evaluation} fen={position} playerColor={game.playerColor} />}
+            <div className="board">
+              <Chessboard
+                options={{
+                  position,
+                  boardOrientation: game.playerColor,
+                  allowDragging: false,
+                  allowDrawingArrows: false,
+                  arrows: move ? bestMoveArrow(move) : [],
+                  squareStyles: move ? lastMoveHighlight(move.uci) : {},
+                }}
+              />
+            </div>
           </div>
           <div className="board-buttons">
             <button type="button" onClick={() => goTo(0)} title="Start (Home)">
@@ -67,15 +95,82 @@ function GameReplay({ game }: { game: GameDetail }) {
               &gt;|
             </button>
           </div>
+          {isAnalyzed && (
+            <div className="board-buttons">
+              <button
+                type="button"
+                onClick={() => previousMistake !== undefined && goTo(previousMistake)}
+                disabled={previousMistake === undefined}
+              >
+                Previous mistake
+              </button>
+              <button
+                type="button"
+                onClick={() => nextMistake !== undefined && goTo(nextMistake)}
+                disabled={nextMistake === undefined}
+              >
+                Next mistake
+              </button>
+            </div>
+          )}
+          <p className="key-hint">
+            Keys: ← → step through moves{isAnalyzed && ', N / P next / previous mistake'}
+          </p>
           {move?.clockMs != null && (
             <p className="clock">
               Clock after {move.san}: {formatClock(move.clockMs)}
             </p>
           )}
+          <AnalysisPanel ply={move} playerColor={game.playerColor} />
         </div>
-        <MoveList plies={game.plies} selectedPly={selectedPly} onSelect={goTo} />
+        <MoveList plies={game.plies} playerColor={game.playerColor} selectedPly={selectedPly} onSelect={goTo} />
       </div>
     </section>
+  )
+}
+
+// Shown while a game has no analysis: a button to queue it, then its progress.
+function AnalyzeGame({ game }: { game: GameDetail }) {
+  const { data: status } = useAnalysisStatus()
+  const analyzeGame = useAnalyzeGame(game.id)
+  const pending = isAnalysisPending(game.analysisStatus)
+  const engineAvailable = status?.engineAvailable ?? true
+  const running = status?.running.find((runningGame) => runningGame.gameId === game.id)
+
+  function describeProgress() {
+    if (!engineAvailable) {
+      return <span className="error">{engineUnavailableMessage}</span>
+    }
+    if (analyzeGame.isError) {
+      return <span className="error">{analyzeGame.error.message}</span>
+    }
+    if (running) {
+      return (
+        <span>
+          Analyzing · {running.pliesDone}/{running.pliesTotal} moves
+        </span>
+      )
+    }
+    if (pending) {
+      return <span>Waiting for the engine…</span>
+    }
+    if (game.analysisStatus === 'failed') {
+      return <span className="error">The last analysis failed. Try again.</span>
+    }
+    return null
+  }
+
+  return (
+    <div className="import">
+      <button
+        type="button"
+        onClick={() => analyzeGame.mutate()}
+        disabled={pending || !engineAvailable || analyzeGame.isPending}
+      >
+        Analyze this game
+      </button>
+      {describeProgress()}
+    </div>
   )
 }
 
@@ -102,7 +197,14 @@ function GameHeader({ game }: { game: GameDetail }) {
 }
 
 // Numbered rows with white's and black's move side by side: "1. e4 e5".
-function MoveList({ plies, selectedPly, onSelect }: { plies: Ply[]; selectedPly: number; onSelect: (ply: number) => void }) {
+type MoveListProps = {
+  plies: Ply[]
+  playerColor: Color
+  selectedPly: number
+  onSelect: (ply: number) => void
+}
+
+function MoveList({ plies, playerColor, selectedPly, onSelect }: MoveListProps) {
   const selectedRef = useRef<HTMLButtonElement>(null)
 
   // Keep the selected move visible inside the scrolling list.
@@ -125,10 +227,13 @@ function MoveList({ plies, selectedPly, onSelect }: { plies: Ply[]; selectedPly:
               key={ply.ply}
               type="button"
               ref={ply.ply === selectedPly ? selectedRef : null}
-              className={ply.ply === selectedPly ? 'move selected' : 'move'}
+              className={moveClassName(ply, playerColor, selectedPly)}
               onClick={() => onSelect(ply.ply)}
             >
               {ply.san}
+              {ply.analysis && labelMarkers[ply.analysis.label] && (
+                <span className={`label-${ply.analysis.label}`}>{labelMarkers[ply.analysis.label]}</span>
+              )}
             </button>
           ))}
         </li>
@@ -137,24 +242,39 @@ function MoveList({ plies, selectedPly, onSelect }: { plies: Ply[]; selectedPly:
   )
 }
 
-// ArrowLeft/ArrowRight step one ply, Home/End jump to the start or the end.
-function useArrowKeys(selectedPly: number, lastPly: number, goTo: (ply: number) => void) {
+function moveClassName(ply: Ply, playerColor: Color, selectedPly: number): string {
+  const classes = ['move']
+  if (ply.color === playerColor) classes.push('player-move')
+  if (ply.ply === selectedPly) classes.push('selected')
+  return classes.join(' ')
+}
+
+// Runs the action for a pressed key, for example { ArrowLeft: stepBack }.
+function useKeyboardShortcuts(actions: Record<string, () => void>) {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      const targets: Record<string, number> = {
-        ArrowLeft: selectedPly - 1,
-        ArrowRight: selectedPly + 1,
-        Home: 0,
-        End: lastPly,
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        return
       }
-      if (event.key in targets) {
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+      const action = actions[key]
+      if (action) {
         event.preventDefault()
-        goTo(targets[event.key])
+        action()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedPly, lastPly, goTo])
+  }, [actions])
+}
+
+// When the selected move was an inaccuracy, mistake or blunder: an arrow for the move the engine preferred.
+function bestMoveArrow(move: Ply) {
+  if (!move.analysis || !isBadMove(move)) {
+    return []
+  }
+  const best = move.analysis.bestUci
+  return [{ startSquare: best.slice(0, 2), endSquare: best.slice(2, 4), color: bestMoveArrowColor }]
 }
 
 // "e2e4" (or "e7e8q") -> yellow tint on e2 and e4.

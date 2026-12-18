@@ -3,8 +3,11 @@ package app.deepmove.game;
 import java.time.Instant;
 import java.util.List;
 
+import app.deepmove.engine.Eval;
+
 // The fields of GameSummary plus the moves. The fields are repeated on purpose
-// so the JSON stays flat, as the contract shows.
+// so the JSON stays flat, as the contract shows. `initialEval` (White's point of view) is null
+// until the game is analyzed. The list's playerMistakes is not part of the detail.
 public record GameDetail(
         long id,
         Instant playedAt,
@@ -22,9 +25,10 @@ public record GameDetail(
         int plyCount,
         String analysisStatus,
         String initialFen,
+        Eval initialEval,
         List<GamePly> plies) {
 
-    public static GameDetail of(GameSummary summary, String initialFen, List<GamePly> plies) {
+    public static GameDetail of(GameSummary summary, String initialFen, Eval initialEval, List<GamePly> plies) {
         return new GameDetail(
                 summary.id(),
                 summary.playedAt(),
@@ -42,6 +46,7 @@ public record GameDetail(
                 summary.plyCount(),
                 summary.analysisStatus(),
                 initialFen,
+                initialEval,
                 plies);
     }
 }

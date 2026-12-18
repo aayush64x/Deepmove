@@ -3,6 +3,40 @@ import { getJson } from './client.ts'
 
 export type Color = 'white' | 'black'
 
+export type AnalysisStatus = 'not_analyzed' | 'queued' | 'analyzing' | 'analyzed' | 'failed'
+
+// How many inaccuracies, mistakes and blunders the player made. `null` until the game is analyzed.
+export type PlayerMistakes = {
+  inaccuracies: number
+  mistakes: number
+  blunders: number
+}
+
+// White's point of view. Exactly one of `cp` and `mate` is set; `mate: 0` means checkmate on the board.
+export type Evaluation = {
+  cp: number | null
+  mate: number | null
+}
+
+export type MoveLabel = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder'
+
+export type MoveFlag = 'missed_mate' | 'missed_win'
+
+// The engine's verdict on one ply. See docs/contracts/slice-2.md.
+export type MoveAnalysis = {
+  evalAfter: Evaluation
+  // The engine's choice in the position before this ply.
+  bestUci: string
+  bestSan: string
+  bestLine: string[]
+  // Win chances from the mover's point of view, 0 to 100.
+  winBefore: number
+  winAfter: number
+  winLoss: number
+  label: MoveLabel
+  flags: MoveFlag[]
+}
+
 export type GameSummary = {
   id: number
   playedAt: string
@@ -18,7 +52,8 @@ export type GameSummary = {
   eco: string | null
   openingName: string | null
   plyCount: number
-  analysisStatus: string
+  analysisStatus: AnalysisStatus
+  playerMistakes: PlayerMistakes | null
 }
 
 export type GamesPage = {
@@ -35,10 +70,12 @@ export type Ply = {
   uci: string
   fenAfter: string
   clockMs: number | null
+  analysis: MoveAnalysis | null
 }
 
 export type GameDetail = GameSummary & {
   initialFen: string
+  initialEval: Evaluation | null
   plies: Ply[]
 }
 
@@ -56,6 +93,16 @@ export function useGame(id: string) {
   return useQuery({
     queryKey: ['games', 'detail', id],
     queryFn: () => getJson<GameDetail>(`/api/games/${id}`),
+    // While the game waits for the engine, check now and then whether its analysis has arrived.
+    refetchInterval: (query) => (isAnalysisPending(query.state.data?.analysisStatus) ? 2_000 : false),
     retry: false,
   })
+}
+
+export function isAnalysisPending(status: AnalysisStatus | undefined): boolean {
+  return status === 'queued' || status === 'analyzing'
+}
+
+export function needsAnalysis(status: AnalysisStatus): boolean {
+  return status === 'not_analyzed' || status === 'failed'
 }
