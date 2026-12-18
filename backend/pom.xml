@@ -43,6 +43,12 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- Chess rules: applies SAN moves from a PGN and gives us FEN and UCI for each position. -->
+        <dependency>
+            <groupId>io.github.wolfraam</groupId>
+            <artifactId>chessgame</artifactId>
+            <version>3.0</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

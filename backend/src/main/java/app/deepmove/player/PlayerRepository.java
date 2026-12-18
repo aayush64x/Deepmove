@@ -38,4 +38,17 @@ public class PlayerRepository {
             jdbcTemplate.update("INSERT INTO users (chesscom_username) VALUES (?)", chesscomUsername);
         }
     }
+
+    // Returns null when no player has been saved yet.
+    public Long findUserId() {
+        List<Long> ids = jdbcTemplate.queryForList("SELECT id FROM users ORDER BY id LIMIT 1", Long.class);
+        if (ids.isEmpty()) {
+            return null;
+        }
+        return ids.get(0);
+    }
+
+    public void markSynced(long userId) {
+        jdbcTemplate.update("UPDATE users SET last_synced_at = now() WHERE id = ?", userId);
+    }
 }

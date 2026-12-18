@@ -1,0 +1,115 @@
+{
+  "games": [
+    {
+      "url": "https://www.chess.com/game/live/130000000001",
+      "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2026.12.14\"]\n[Round \"-\"]\n[White \"DeepmoveTester\"]\n[Black \"knightrider42\"]\n[Result \"1-0\"]\n[Timezone \"UTC\"]\n[ECO \"C41\"]\n[ECOUrl \"https://www.chess.com/openings/Philidor-Defense-3.Bc4\"]\n[UTCDate \"2026.12.14\"]\n[UTCTime \"18:29:41\"]\n[WhiteElo \"812\"]\n[BlackElo \"798\"]\n[TimeControl \"600\"]\n[Termination \"DeepmoveTester won by checkmate\"]\n[StartTime \"18:29:41\"]\n[EndDate \"2026.12.14\"]\n[EndTime \"18:33:41\"]\n[Link \"https://www.chess.com/game/live/130000000001\"]\n\n1. e4 {[%clk 0:09:58.2]} 1... e5 {[%clk 0:09:57.6]} 2. Nf3 {[%clk 0:09:55.1]} 2... d6 {[%clk 0:09:52.9]} 3. Bc4 {[%clk 0:09:48.9]} 3... Bg4 {[%clk 0:09:50.0]} 4. Nc3 {[%clk 0:09:40.6]} 4... g6 {[%clk 0:09:44.5]} 5. Nxe5 {[%clk 0:09:38.8]} 5... Bxd1 {[%clk 0:09:42.1]} 6. Bxf7+ {[%clk 0:09:35.7]} 6... Ke7 {[%clk 0:09:37.4]} 7. Nd5# {[%clk 0:09:29.5]} 1-0\n",
+      "time_control": "600",
+      "end_time": 1797273221,
+      "rated": true,
+      "tcn": "mC0Kgv5Q",
+      "uuid": "5f1c0a2e-d93b-11f1-9c11-6cfe544c0428",
+      "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "",
+      "time_class": "rapid",
+      "rules": "chess",
+      "white": {
+        "rating": 812,
+        "result": "win",
+        "@id": "https://api.chess.com/pub/player/deepmovetester",
+        "username": "DeepmoveTester",
+        "uuid": "a1b2c3d4-0000-11ee-8000-000000000001"
+      },
+      "black": {
+        "rating": 798,
+        "result": "checkmated",
+        "@id": "https://api.chess.com/pub/player/knightrider42",
+        "username": "knightrider42",
+        "uuid": "a1b2c3d4-1111-11ee-8000-000000000001"
+      },
+      "eco": "https://www.chess.com/openings/Philidor-Defense-3.Bc4"
+    },
+    {
+      "url": "https://www.chess.com/game/live/130000000002",
+      "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2026.12.15\"]\n[Round \"-\"]\n[White \"blitzmaster99\"]\n[Black \"DeepmoveTester\"]\n[Result \"1/2-1/2\"]\n[Timezone \"UTC\"]\n[ECO \"A04\"]\n[ECOUrl \"https://www.chess.com/openings/Reti-Opening\"]\n[UTCDate \"2026.12.15\"]\n[UTCTime \"18:32:20\"]\n[WhiteElo \"845\"]\n[BlackElo \"830\"]\n[TimeControl \"180\"]\n[Termination \"Game drawn by repetition\"]\n[StartTime \"18:32:20\"]\n[EndDate \"2026.12.15\"]\n[EndTime \"18:36:20\"]\n[Link \"https://www.chess.com/game/live/130000000002\"]\n\n1. Nf3 {[%clk 0:02:58.2]} 1... Nf6 {[%clk 0:02:57.6]} 2. Ng1 {[%clk 0:02:55.1]} 2... Ng8 {[%clk 0:02:52.9]} 3. Nf3 {[%clk 0:02:48.9]} 3... Nf6 {[%clk 0:02:50.0]} 4. Ng1 {[%clk 0:02:40.6]} 4... Ng8 {[%clk 0:02:44.5]} 1/2-1/2\n",
+      "time_control": "180",
+      "end_time": 1797359780,
+      "rated": true,
+      "tcn": "mC0Kgv5Q",
+      "uuid": "7a3e91b4-da04-11f1-8d22-6cfe544c0428",
+      "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "",
+      "time_class": "blitz",
+      "rules": "chess",
+      "white": {
+        "rating": 845,
+        "result": "repetition",
+        "@id": "https://api.chess.com/pub/player/blitzmaster99",
+        "username": "blitzmaster99",
+        "uuid": "a1b2c3d4-0000-11ee-8000-000000000002"
+      },
+      "black": {
+        "rating": 830,
+        "result": "repetition",
+        "@id": "https://api.chess.com/pub/player/deepmovetester",
+        "username": "DeepmoveTester",
+        "uuid": "a1b2c3d4-1111-11ee-8000-000000000002"
+      },
+      "eco": "https://www.chess.com/openings/Reti-Opening"
+    },
+    {
+      "url": "https://www.chess.com/game/live/130000000003",
+      "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2026.12.16\"]\n[Round \"-\"]\n[White \"DeepmoveTester\"]\n[Black \"fischerfan\"]\n[Result \"1-0\"]\n[Variant \"Chess960\"]\n[SetUp \"1\"]\n[FEN \"nrbkqbrn/pppppppp/8/8/8/8/PPPPPPPP/NRBKQBRN w KQkq - 0 1\"]\n[Timezone \"UTC\"]\n[UTCDate \"2026.12.16\"]\n[UTCTime \"18:34:50\"]\n[WhiteElo \"790\"]\n[BlackElo \"802\"]\n[TimeControl \"600\"]\n[Termination \"DeepmoveTester won by resignation\"]\n[StartTime \"18:34:50\"]\n[EndDate \"2026.12.16\"]\n[EndTime \"18:38:50\"]\n[Link \"https://www.chess.com/game/live/130000000003\"]\n\n1. e4 {[%clk 0:09:58.2]} 1... e5 {[%clk 0:09:57.6]} 2. Ng3 {[%clk 0:09:55.1]} 2... Ng6 {[%clk 0:09:52.9]} 1-0\n",
+      "time_control": "600",
+      "end_time": 1797446330,
+      "rated": true,
+      "tcn": "mC0Kgv5Q",
+      "uuid": "9c4d27f0-dacd-11f1-a733-6cfe544c0428",
+      "initial_setup": "nrbkqbrn/pppppppp/8/8/8/8/PPPPPPPP/NRBKQBRN w KQkq - 0 1",
+      "fen": "",
+      "time_class": "rapid",
+      "rules": "chess960",
+      "white": {
+        "rating": 790,
+        "result": "win",
+        "@id": "https://api.chess.com/pub/player/deepmovetester",
+        "username": "DeepmoveTester",
+        "uuid": "a1b2c3d4-0000-11ee-8000-000000000003"
+      },
+      "black": {
+        "rating": 802,
+        "result": "resigned",
+        "@id": "https://api.chess.com/pub/player/fischerfan",
+        "username": "fischerfan",
+        "uuid": "a1b2c3d4-1111-11ee-8000-000000000003"
+      }
+    },
+    {
+      "url": "https://www.chess.com/game/live/130000000004",
+      "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2026.12.17\"]\n[Round \"-\"]\n[White \"pawnstormer\"]\n[Black \"DeepmoveTester\"]\n[Result \"0-1\"]\n[Timezone \"UTC\"]\n[ECO \"D08\"]\n[ECOUrl \"https://www.chess.com/openings/Queens-Gambit-Declined-Albin-Countergambit-Lasker-Trap\"]\n[UTCDate \"2026.12.17\"]\n[UTCTime \"18:38:10\"]\n[WhiteElo \"821\"]\n[BlackElo \"815\"]\n[TimeControl \"600\"]\n[Termination \"DeepmoveTester won by resignation\"]\n[StartTime \"18:38:10\"]\n[EndDate \"2026.12.17\"]\n[EndTime \"18:42:10\"]\n[Link \"https://www.chess.com/game/live/130000000004\"]\n\n1. d4 {[%clk 0:09:58.2]} 1... d5 {[%clk 0:09:57.6]} 2. c4 {[%clk 0:09:55.1]} 2... e5 {[%clk 0:09:52.9]} 3. dxe5 {[%clk 0:09:48.9]} 3... d4 {[%clk 0:09:50.0]} 4. e3 {[%clk 0:09:40.6]} 4... Bb4+ {[%clk 0:09:44.5]} 5. Bd2 {[%clk 0:09:38.8]} 5... dxe3 {[%clk 0:09:42.1]} 6. Bxb4 {[%clk 0:09:35.7]} 6... exf2+ {[%clk 0:09:37.4]} 7. Ke2 {[%clk 0:09:29.5]} 7... fxg1=N+ {[%clk 0:09:34.5]} 8. Rxg1 {[%clk 0:09:21.2]} 8... Qxd1+ {[%clk 0:09:29.0]} 9. Kxd1 {[%clk 0:09:19.4]} 9... Bg4+ {[%clk 0:09:26.6]} 10. Kc2 {[%clk 0:09:16.3]} 10... Nc6 {[%clk 0:09:21.9]} 11. Bc3 {[%clk 0:09:10.1]} 11... O-O-O {[%clk 0:09:19.0]} 12. Nd2 {[%clk 0:09:01.8]} 12... Nxe5 {[%clk 0:09:13.5]} 0-1\n",
+      "time_control": "600",
+      "end_time": 1797532930,
+      "rated": true,
+      "tcn": "mC0Kgv5Q",
+      "uuid": "b2e85c16-db96-11f1-b044-6cfe544c0428",
+      "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "",
+      "time_class": "rapid",
+      "rules": "chess",
+      "white": {
+        "rating": 821,
+        "result": "resigned",
+        "@id": "https://api.chess.com/pub/player/pawnstormer",
+        "username": "pawnstormer",
+        "uuid": "a1b2c3d4-0000-11ee-8000-000000000004"
+      },
+      "black": {
+        "rating": 815,
+        "result": "win",
+        "@id": "https://api.chess.com/pub/player/deepmovetester",
+        "username": "DeepmoveTester",
+        "uuid": "a1b2c3d4-1111-11ee-8000-000000000004"
+      },
+      "eco": "https://www.chess.com/openings/Queens-Gambit-Declined-Albin-Countergambit-Lasker-Trap"
+    }
+  ]
+}

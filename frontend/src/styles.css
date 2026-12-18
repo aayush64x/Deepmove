@@ -84,3 +84,138 @@ body {
 .error {
   color: #9b1c1c;
 }
+
+/* Games page */
+
+.import {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+button {
+  padding: 6px 12px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+.games-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.games-table th,
+.games-table td {
+  padding: 8px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+.games-table tbody tr {
+  cursor: pointer;
+}
+
+.games-table tbody tr:hover {
+  background: #f0f4ff;
+}
+
+.result-win {
+  color: #1d6b1d;
+  font-weight: bold;
+}
+
+.result-loss {
+  color: #9b1c1c;
+  font-weight: bold;
+}
+
+.result-draw {
+  color: #666;
+  font-weight: bold;
+}
+
+.paging {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* Review page: board on the left, move list on the right; stacked on narrow screens. */
+
+.game-header h1 {
+  font-size: 1.4rem;
+}
+
+.review {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.board-column {
+  width: 100%;
+  max-width: 480px;
+}
+
+.board-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.clock {
+  text-align: center;
+}
+
+.move-list {
+  flex: 1;
+  max-height: 480px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #ddd;
+}
+
+.move-list li {
+  display: grid;
+  grid-template-columns: 3em 1fr 1fr;
+}
+
+.move-number {
+  padding: 4px;
+  color: #888;
+}
+
+.move {
+  padding: 4px 6px;
+  text-align: left;
+  border: none;
+  background: none;
+}
+
+.move.selected {
+  background: #ffe680;
+  font-weight: bold;
+}
+
+@media (max-width: 760px) {
+  .review {
+    flex-direction: column;
+  }
+
+  .move-list {
+    width: 100%;
+    max-height: 240px;
+    box-sizing: border-box;
+  }
+}

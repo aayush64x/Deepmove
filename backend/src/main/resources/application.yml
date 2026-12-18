@@ -14,3 +14,7 @@ deepmove:
     base-url: https://api.chess.com/pub
     # Chess.com asks API clients to identify themselves with a descriptive User-Agent.
     user-agent: Deepmove personal chess trainer
+  import:
+    # Only these games are imported: standard chess with a 10 minute clock and no increment.
+    rules: chess
+    time-control: "600"

@@ -32,6 +32,16 @@ They never call Chess.com: `ChessComClient` is replaced by a mock (or by
 
 - `GET /api/health`
 - `GET /api/profile`, `PUT /api/profile` (see `docs/contracts/slice-1.md`)
+- `POST /api/sync`, `GET /api/sync/status` (see `docs/contracts/slice-1-import.md`)
+- `GET /api/games?page=0&size=50`, `GET /api/games/{id}` (see `docs/contracts/slice-1-import.md`)
+
+## Import
+
+`POST /api/sync` imports the latest 20 matching games on a background thread.
+Only standard 10-minute games are imported; change `deepmove.import.rules` and
+`deepmove.import.time-control` in `application.yml` to import other games.
+PGNs are parsed with the [chessgame](https://github.com/wolfraam/chess-game) library.
+Test fixtures with recorded Chess.com responses live in `src/test/resources/chesscom`.
 
 ## Environment variables
 

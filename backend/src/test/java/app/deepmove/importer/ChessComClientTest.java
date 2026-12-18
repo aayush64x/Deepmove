@@ -1,5 +1,8 @@
 package app.deepmove.importer;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -55,5 +58,48 @@ class ChessComClientTest {
 
         assertThatThrownBy(() -> client.findPlayer("hikaru"))
                 .isInstanceOf(ChessComUnavailableException.class);
+    }
+
+    @Test
+    void readsArchiveUrls() throws IOException {
+        server.expect(requestTo("https://api.chess.com/pub/player/deepmovetester/games/archives"))
+                .andRespond(withSuccess(fixture("/chesscom/archives.json"), MediaType.APPLICATION_JSON));
+
+        List<String> urls = client.getArchiveUrls("DeepmoveTester");
+
+        assertThat(urls).containsExactly(ChessComFixtures.OLDER_ARCHIVE, ChessComFixtures.NEWEST_ARCHIVE);
+    }
+
+    @Test
+    void readsMonthGamesIgnoringUnknownFields() throws IOException {
+        server.expect(requestTo(ChessComFixtures.NEWEST_ARCHIVE))
+                .andRespond(withSuccess(fixture("/chesscom/month-2026-12.json"), MediaType.APPLICATION_JSON));
+
+        List<ChessComGame> games = client.getMonthGames(ChessComFixtures.NEWEST_ARCHIVE);
+
+        assertThat(games).hasSize(4);
+        ChessComGame first = games.get(0);
+        assertThat(first.uuid()).isEqualTo("5f1c0a2e-d93b-11f1-9c11-6cfe544c0428");
+        assertThat(first.timeControl()).isEqualTo("600");
+        assertThat(first.timeClass()).isEqualTo("rapid");
+        assertThat(first.rules()).isEqualTo("chess");
+        assertThat(first.endTime()).isEqualTo(1797273221L);
+        assertThat(first.rated()).isTrue();
+        assertThat(first.white()).isEqualTo(new ChessComGamePlayer("DeepmoveTester", 812, "win"));
+        assertThat(first.black().result()).isEqualTo("checkmated");
+        assertThat(first.pgn()).contains("[ECOUrl ");
+    }
+
+    @Test
+    void monthServerErrorThrowsUnavailable() {
+        server.expect(requestTo(ChessComFixtures.NEWEST_ARCHIVE))
+                .andRespond(withStatus(HttpStatus.BAD_GATEWAY));
+
+        assertThatThrownBy(() -> client.getMonthGames(ChessComFixtures.NEWEST_ARCHIVE))
+                .isInstanceOf(ChessComUnavailableException.class);
+    }
+
+    private static String fixture(String path) throws IOException {
+        return new String(ChessComClientTest.class.getResourceAsStream(path).readAllBytes(), StandardCharsets.UTF_8);
     }
 }

@@ -1,0 +1,41 @@
+// Small helpers that turn API values into text for the page.
+
+// Chess.com's result codes, as words. See docs/contracts/slice-1-import.md.
+const endingNames: Record<string, string> = {
+  win: 'Win',
+  checkmated: 'Checkmate',
+  resigned: 'Resignation',
+  timeout: 'Timeout',
+  agreed: 'Agreement',
+  repetition: 'Repetition',
+  stalemate: 'Stalemate',
+  insufficient: 'Insufficient material',
+  '50move': '50-move rule',
+  timevsinsufficient: 'Timeout vs insufficient material',
+  abandoned: 'Abandoned',
+}
+
+export function describeEnding(resultReason: string): string {
+  return endingNames[resultReason] ?? resultReason
+}
+
+export function formatDate(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+}
+
+// 598200 -> "9:58"
+export function formatClock(clockMs: number): string {
+  const totalSeconds = Math.floor(clockMs / 1000)
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
+}
+
+export function formatRating(rating: number | null): string {
+  return rating === null ? '?' : String(rating)
+}
+
+// One move is a white ply plus a black ply.
+export function moveCount(plyCount: number): number {
+  return Math.ceil(plyCount / 2)
+}
