@@ -1,6 +1,7 @@
 package app.deepmove.importer;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.Set;
 
 import org.slf4j.Logger;
@@ -31,13 +32,13 @@ public class GameImporter {
         this.gameRepository = gameRepository;
     }
 
-    // Returns true when the game was added, false when it was skipped
+    // Returns the id of the added game, or empty when the game was skipped
     // (already imported, or a PGN we cannot read).
-    public boolean importGame(long userId, String username, ChessComGame game) {
+    public Optional<Long> importGame(long userId, String username, ChessComGame game) {
         String playerColor = findPlayerColor(username, game);
         if (playerColor == null) {
             log.warn("Skipping game {}: {} played neither side", game.uuid(), username);
-            return false;
+            return Optional.empty();
         }
 
         ParsedGame parsedGame;
@@ -45,7 +46,7 @@ public class GameImporter {
             parsedGame = pgnParser.parse(game.pgn());
         } catch (PgnParseException e) {
             log.warn("Skipping game {}: PGN could not be parsed", game.uuid(), e);
-            return false;
+            return Optional.empty();
         }
 
         NewGame newGame = buildNewGame(userId, playerColor, game, parsedGame);

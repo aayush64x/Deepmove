@@ -1,10 +1,17 @@
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { engineUnavailableMessage, hasWork, useAnalysisStatus, useQueueUnanalyzed, type EngineStatus } from '../api/analysis.ts'
+import {
+  engineUnavailableMessage,
+  hasWork,
+  useAnalysisStatus,
+  useAnalyzeGame,
+  useQueueUnanalyzed,
+  type EngineStatus,
+} from '../api/analysis.ts'
 import { gamesPageSize, needsAnalysis, useGames, type GameSummary, type PlayerMistakes } from '../api/games.ts'
 import { useProfile } from '../api/profile.ts'
 import { useStartSync, useSyncStatus, type SyncStatus } from '../api/sync.ts'
-import { describeEnding, formatDate, formatRating, moveCount } from '../format.ts'
+import { describeEnding, formatDate, formatRating, moveCount, plural } from '../format.ts'
 
 export default function GamesPage() {
   const { data: profile, isPending, isError } = useProfile()
@@ -31,18 +38,29 @@ export default function GamesPage() {
   )
 }
 
+// Before the first import: "Import latest 20 games". Once there are games: "Sync new games".
 function ImportControls() {
   const { data: status } = useSyncStatus()
+  const { data: firstPage } = useGames(0)
   const startSync = useStartSync()
   const running = status?.running ?? false
+  const busy = running || startSync.isPending
+  const hasGames = (firstPage?.totalGames ?? 0) > 0
+
+  function buttonLabel() {
+    if (busy) {
+      return hasGames ? 'Syncing…' : 'Importing…'
+    }
+    return hasGames ? 'Sync new games' : 'Import latest 20 games'
+  }
 
   return (
     <div className="import">
-      <button type="button" onClick={() => startSync.mutate()} disabled={running || startSync.isPending}>
-        Import latest 20 games
+      <button type="button" onClick={() => startSync.mutate(hasGames ? 'incremental' : 'latest20')} disabled={busy}>
+        {buttonLabel()}
       </button>
       {startSync.isError && !running ? (
-        <span className="error">{startSync.error.message}</span>
+        <span className="error">Sync failed: {startSync.error.message}</span>
       ) : (
         status && <SyncStatusLine status={status} />
       )}
@@ -52,19 +70,22 @@ function ImportControls() {
 
 function SyncStatusLine({ status }: { status: SyncStatus }) {
   if (status.running) {
-    return <span>Importing…</span>
+    return <span className="busy-text">Checking Chess.com for new games…</span>
   }
   if (status.error) {
-    return <span className="error">{status.error}</span>
+    return <span className="error">Sync failed: {status.error}</span>
   }
   if (status.finishedAt) {
-    return (
-      <span>
-        Added {status.gamesAdded} games, skipped {status.gamesSkipped}
-      </span>
-    )
+    return <span className="result-text">{describeGamesAdded(status.gamesAdded ?? 0)}</span>
   }
   return null
+}
+
+function describeGamesAdded(gamesAdded: number): string {
+  if (gamesAdded === 0) {
+    return 'No new games'
+  }
+  return `${plural(gamesAdded, 'new game')} added`
 }
 
 function GamesList() {
@@ -78,7 +99,7 @@ function GamesList() {
     return <p className="error">Could not load games: {error.message}</p>
   }
   if (data.totalGames === 0) {
-    return <p>No games yet. Import your latest 20.</p>
+    return <p>No games yet. Use "Import latest 20 games" above to get started.</p>
   }
 
   const pageCount = Math.ceil(data.totalGames / gamesPageSize)
@@ -114,18 +135,18 @@ function AnalysisControls({ nothingToAnalyze }: { nothingToAnalyze: boolean }) {
   return (
     <div className="import">
       <button type="button" onClick={() => queueUnanalyzed.mutate()} disabled={disabled}>
-        Analyze all
+        {queueUnanalyzed.isPending ? 'Queuing…' : 'Analyze all'}
       </button>
       {queueUnanalyzed.isError ? (
-        <span className="error">{queueUnanalyzed.error.message}</span>
+        <span className="error">Could not queue games: {queueUnanalyzed.error.message}</span>
       ) : (
-        status && <EngineStatusLine status={status} />
+        status && <EngineStatusLine status={status} nothingToAnalyze={nothingToAnalyze} />
       )}
     </div>
   )
 }
 
-function EngineStatusLine({ status }: { status: EngineStatus }) {
+function EngineStatusLine({ status, nothingToAnalyze }: { status: EngineStatus; nothingToAnalyze: boolean }) {
   if (!status.engineAvailable) {
     return <span className="error">{engineUnavailableMessage}</span>
   }
@@ -133,16 +154,19 @@ function EngineStatusLine({ status }: { status: EngineStatus }) {
     const gamesDone = status.batchSize - status.queued - status.running.length
     const progress = status.running.map((game) => `${game.pliesDone}/${game.pliesTotal}`).join(', ')
     return (
-      <span>
+      <span className="busy-text">
         Analyzing game {gamesDone + 1} of {status.batchSize} · {progress} moves
       </span>
     )
   }
   if (status.queued > 0) {
-    return <span>Waiting for the engine · {status.queued} games queued</span>
+    return <span className="busy-text">Waiting for the engine · {plural(status.queued, 'game')} queued</span>
   }
   if (status.failed > 0) {
-    return <span className="error">Analysis failed for {status.failed} games. Analyze all tries them again.</span>
+    return <span className="error">Analysis failed for {plural(status.failed, 'game')}. Use Retry or Analyze all to try again.</span>
+  }
+  if (nothingToAnalyze) {
+    return <span className="result-text">All games analyzed</span>
   }
   return null
 }
@@ -202,7 +226,27 @@ function AnalysisCell({ game }: { game: GameSummary }) {
   return (
     <>
       <span className={`chip chip-${game.analysisStatus}`}>{statusNames[game.analysisStatus]}</span>
+      {game.analysisStatus === 'failed' && <RetryButton gameId={game.id} />}
       {game.playerMistakes && <span className="mistake-counts">{describeMistakes(game.playerMistakes)}</span>}
+    </>
+  )
+}
+
+// Queues a failed game again. Inside a clickable row, so the click must not open the game.
+function RetryButton({ gameId }: { gameId: number }) {
+  const analyzeGame = useAnalyzeGame(gameId)
+
+  function handleClick(event: MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation()
+    analyzeGame.mutate()
+  }
+
+  return (
+    <>
+      <button type="button" className="small-button" onClick={handleClick} disabled={analyzeGame.isPending}>
+        {analyzeGame.isPending ? 'Retrying…' : 'Retry'}
+      </button>
+      {analyzeGame.isError && <span className="error small-error">{analyzeGame.error.message}</span>}
     </>
   )
 }

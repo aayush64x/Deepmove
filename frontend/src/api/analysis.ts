@@ -66,6 +66,9 @@ function refreshFinishedGames(queryClient: QueryClient, previous: EngineStatus |
   if (finishedIds.length > 0 || startedIds.length > 0 || becameIdle) {
     queryClient.invalidateQueries({ queryKey: ['games', 'list'] })
   }
+  if (finishedIds.length > 0 || becameIdle) {
+    queryClient.invalidateQueries({ queryKey: ['summary'] })
+  }
 }
 
 export function useAnalyzeGame(id: number) {

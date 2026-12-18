@@ -76,9 +76,9 @@ public class GameRepository {
     }
 
     // Stores the game and its moves together, so we never keep a game without its moves.
-    // Returns false (and stores nothing) when this game was already imported.
+    // Returns the new game's id, or empty (and stores nothing) when this game was already imported.
     @Transactional
-    public boolean insertGameWithMoves(NewGame game) {
+    public Optional<Long> insertGameWithMoves(NewGame game) {
         List<Long> insertedIds = jdbcTemplate.queryForList("""
                 INSERT INTO games (
                     user_id, source, source_game_id, url, pgn, player_color,
@@ -98,7 +98,7 @@ public class GameRepository {
 
         // ON CONFLICT DO NOTHING returns no row when the game already exists.
         if (insertedIds.isEmpty()) {
-            return false;
+            return Optional.empty();
         }
         long gameId = insertedIds.get(0);
 
@@ -113,7 +113,7 @@ public class GameRepository {
                 INSERT INTO moves (game_id, ply, color, san, uci, fen_before, fen_after, clock_ms)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """, moveRows);
-        return true;
+        return Optional.of(gameId);
     }
 
     public long countGames() {

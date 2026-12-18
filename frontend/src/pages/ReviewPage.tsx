@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Chessboard } from 'react-chessboard'
 import { engineUnavailableMessage, useAnalysisStatus, useAnalyzeGame } from '../api/analysis.ts'
 import { isAnalysisPending, useGame, type Color, type GameDetail, type Ply } from '../api/games.ts'
@@ -31,13 +31,15 @@ export default function ReviewPage() {
 }
 
 function GameReplay({ game }: { game: GameDetail }) {
-  // 0 is the starting position; N is the position after game.plies[N - 1].
-  const [selectedPly, setSelectedPly] = useState(0)
   const lastPly = game.plies.length
+  const [searchParams] = useSearchParams()
+  // 0 is the starting position; N is the position after game.plies[N - 1].
+  // `?ply=N` (for example from the summary page) opens the game at that ply.
+  const [selectedPly, setSelectedPly] = useState(() => clampPly(Number(searchParams.get('ply') ?? 0), lastPly))
   const isAnalyzed = game.analysisStatus === 'analyzed'
 
   function goTo(ply: number) {
-    setSelectedPly(Math.max(0, Math.min(lastPly, ply)))
+    setSelectedPly(clampPly(ply, lastPly))
   }
 
   // The player's mistakes and blunders, for the "Next mistake" / "Previous mistake" buttons.
@@ -129,6 +131,14 @@ function GameReplay({ game }: { game: GameDetail }) {
   )
 }
 
+// Keeps a ply between 0 (the start) and the last ply. Anything that is not a number means the start.
+function clampPly(ply: number, lastPly: number): number {
+  if (!Number.isFinite(ply)) {
+    return 0
+  }
+  return Math.max(0, Math.min(lastPly, Math.round(ply)))
+}
+
 // Shown while a game has no analysis: a button to queue it, then its progress.
 function AnalyzeGame({ game }: { game: GameDetail }) {
   const { data: status } = useAnalysisStatus()
@@ -136,28 +146,39 @@ function AnalyzeGame({ game }: { game: GameDetail }) {
   const pending = isAnalysisPending(game.analysisStatus)
   const engineAvailable = status?.engineAvailable ?? true
   const running = status?.running.find((runningGame) => runningGame.gameId === game.id)
+  const failed = game.analysisStatus === 'failed'
 
   function describeProgress() {
     if (!engineAvailable) {
       return <span className="error">{engineUnavailableMessage}</span>
     }
     if (analyzeGame.isError) {
-      return <span className="error">{analyzeGame.error.message}</span>
+      return <span className="error">Could not start the analysis: {analyzeGame.error.message}</span>
     }
     if (running) {
       return (
-        <span>
+        <span className="busy-text">
           Analyzing · {running.pliesDone}/{running.pliesTotal} moves
         </span>
       )
     }
     if (pending) {
-      return <span>Waiting for the engine…</span>
+      return <span className="busy-text">Waiting for the engine…</span>
     }
-    if (game.analysisStatus === 'failed') {
-      return <span className="error">The last analysis failed. Try again.</span>
+    if (failed) {
+      return <span className="error">Analysis failed</span>
     }
-    return null
+    return <span className="muted">Not analyzed yet</span>
+  }
+
+  function buttonLabel() {
+    if (analyzeGame.isPending) {
+      return 'Queuing…'
+    }
+    if (pending) {
+      return 'Analyzing…'
+    }
+    return failed ? 'Retry' : 'Analyze this game'
   }
 
   return (
@@ -167,7 +188,7 @@ function AnalyzeGame({ game }: { game: GameDetail }) {
         onClick={() => analyzeGame.mutate()}
         disabled={pending || !engineAvailable || analyzeGame.isPending}
       >
-        Analyze this game
+        {buttonLabel()}
       </button>
       {describeProgress()}
     </div>

@@ -39,3 +39,8 @@ export function formatRating(rating: number | null): string {
 export function moveCount(plyCount: number): number {
   return Math.ceil(plyCount / 2)
 }
+
+// plural(1, 'game') -> "1 game", plural(3, 'game') -> "3 games"
+export function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`
+}

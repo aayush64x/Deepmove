@@ -18,6 +18,8 @@ deepmove:
     # Only these games are imported: standard chess with a 10 minute clock and no increment.
     rules: chess
     time-control: "600"
+    # Queue every game added by a sync for analysis right away (skipped when Stockfish is missing).
+    auto-analyze: true
   # Stockfish (docs/contracts/slice-2.md). Without Stockfish the app still runs; analysis answers 503.
   engine:
     path: stockfish            # binary name (looked up on PATH) or full path

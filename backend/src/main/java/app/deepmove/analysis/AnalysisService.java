@@ -67,6 +67,25 @@ public class AnalysisService {
         return queuedCount;
     }
 
+    // Queues the given games (used right after an import). Games that already have an open job are
+    // left alone. Returns how many were queued. Call isEngineAvailable() first: this needs the engine.
+    @Transactional
+    public int queueGames(List<Long> gameIds) {
+        long configId = currentConfigId();
+        int queuedCount = 0;
+        for (long gameId : gameIds) {
+            if (queue.enqueue(gameId, configId)) {
+                queuedCount++;
+            }
+        }
+        return queuedCount;
+    }
+
+    // Tries to start Stockfish if it is not running yet, like the analysis endpoints do.
+    public boolean isEngineAvailable() {
+        return enginePool.ensureAvailable();
+    }
+
     // Never fails, even without an engine: the UI uses it to show that the engine is missing.
     public AnalysisStatus getStatus() {
         List<AnalysisProgress> running = worker.getRunningGames();

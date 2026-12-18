@@ -78,6 +78,26 @@ class SyncControllerTest {
     }
 
     @Test
+    void incrementalModeIsAccepted() throws Exception {
+        jdbcTemplate.update("INSERT INTO users (chesscom_username) VALUES ('DeepmoveTester')");
+        when(chessComClient.getArchiveUrls(anyString())).thenReturn(List.of());
+
+        mockMvc.perform(post("/api/sync").contentType(MediaType.APPLICATION_JSON).content("{\"mode\": \"incremental\"}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.running").value(true));
+        waitUntilFinished();
+    }
+
+    @Test
+    void unknownModeIsRejected() throws Exception {
+        jdbcTemplate.update("INSERT INTO users (chesscom_username) VALUES ('DeepmoveTester')");
+
+        mockMvc.perform(post("/api/sync").contentType(MediaType.APPLICATION_JSON).content("{\"mode\": \"everything\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("invalid_mode"));
+    }
+
+    @Test
     void secondSyncWhileRunningIsRejected() throws Exception {
         jdbcTemplate.update("INSERT INTO users (chesscom_username) VALUES ('DeepmoveTester')");
         // Keep the first import busy until the test lets it go.

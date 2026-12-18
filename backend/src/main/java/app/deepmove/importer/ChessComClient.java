@@ -10,6 +10,8 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -75,20 +77,45 @@ public class ChessComClient {
         }
     }
 
-    // Returns the games of one month, in the order they were played.
+    // Fetches the games of one month, in the order they were played.
     // `archiveUrl` is one of the full URLs returned by getArchiveUrls.
-    public List<ChessComGame> getMonthGames(String archiveUrl) {
+    //
+    // `etag` and `lastModified` are the headers Chess.com sent the last time we fetched this month
+    // (null when unknown). When given they are sent back as If-None-Match / If-Modified-Since, and
+    // Chess.com answers 304 Not Modified if the month has not changed since.
+    public MonthFetchResult fetchMonth(String archiveUrl, String etag, String lastModified) {
         try {
-            ChessComMonth month = restClient.get()
+            ResponseEntity<ChessComMonth> response = restClient.get()
                     .uri(URI.create(archiveUrl))
+                    .headers(headers -> addConditionalHeaders(headers, etag, lastModified))
                     .retrieve()
-                    .body(ChessComMonth.class);
-            if (month == null || month.games() == null) {
-                return new ArrayList<>();
+                    .toEntity(ChessComMonth.class);
+
+            if (response.getStatusCode().value() == HttpStatus.NOT_MODIFIED.value()) {
+                return MonthFetchResult.notModifiedResult();
             }
-            return month.games();
+
+            List<ChessComGame> games = new ArrayList<>();
+            ChessComMonth month = response.getBody();
+            if (month != null && month.games() != null) {
+                games = month.games();
+            }
+            HttpHeaders responseHeaders = response.getHeaders();
+            return new MonthFetchResult(false, games,
+                    responseHeaders.getFirst(HttpHeaders.ETAG),
+                    responseHeaders.getFirst(HttpHeaders.LAST_MODIFIED));
         } catch (RestClientException e) {
             throw new ChessComUnavailableException("Chess.com archive failed: " + archiveUrl, e);
+        }
+    }
+
+    // The header values are sent back exactly as Chess.com sent them.
+    private static void addConditionalHeaders(HttpHeaders headers, String etag, String lastModified) {
+        if (etag != null) {
+            headers.set(HttpHeaders.IF_NONE_MATCH, etag);
+        }
+        if (lastModified != null) {
+            headers.set(HttpHeaders.IF_MODIFIED_SINCE, lastModified);
         }
     }
 

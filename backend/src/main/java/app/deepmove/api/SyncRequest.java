@@ -1,5 +1,5 @@
 package app.deepmove.api;
 
-// Body of POST /api/sync. "latest20" is the only mode in this slice.
+// Body of POST /api/sync. `mode` is "latest20" (the default) or "incremental" (docs/contracts/slice-3.md).
 public record SyncRequest(String mode) {
 }

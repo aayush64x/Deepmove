@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -14,6 +15,8 @@ import org.springframework.web.client.RestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -75,7 +78,10 @@ class ChessComClientTest {
         server.expect(requestTo(ChessComFixtures.NEWEST_ARCHIVE))
                 .andRespond(withSuccess(fixture("/chesscom/month-2026-12.json"), MediaType.APPLICATION_JSON));
 
-        List<ChessComGame> games = client.getMonthGames(ChessComFixtures.NEWEST_ARCHIVE);
+        MonthFetchResult result = client.fetchMonth(ChessComFixtures.NEWEST_ARCHIVE, null, null);
+
+        assertThat(result.notModified()).isFalse();
+        List<ChessComGame> games = result.games();
 
         assertThat(games).hasSize(4);
         ChessComGame first = games.get(0);
@@ -95,8 +101,52 @@ class ChessComClientTest {
         server.expect(requestTo(ChessComFixtures.NEWEST_ARCHIVE))
                 .andRespond(withStatus(HttpStatus.BAD_GATEWAY));
 
-        assertThatThrownBy(() -> client.getMonthGames(ChessComFixtures.NEWEST_ARCHIVE))
+        assertThatThrownBy(() -> client.fetchMonth(ChessComFixtures.NEWEST_ARCHIVE, null, null))
                 .isInstanceOf(ChessComUnavailableException.class);
+    }
+
+    @Test
+    void monthFetchWithoutStoredHeadersSendsNoConditionalHeaders() throws IOException {
+        server.expect(requestTo(ChessComFixtures.NEWEST_ARCHIVE))
+                .andExpect(headerDoesNotExist(HttpHeaders.IF_NONE_MATCH))
+                .andExpect(headerDoesNotExist(HttpHeaders.IF_MODIFIED_SINCE))
+                .andRespond(withSuccess(fixture("/chesscom/month-2026-12.json"), MediaType.APPLICATION_JSON));
+
+        client.fetchMonth(ChessComFixtures.NEWEST_ARCHIVE, null, null);
+
+        server.verify();
+    }
+
+    @Test
+    void monthFetchReturnsTheNewHeaders() throws IOException {
+        HttpHeaders responseHeaders = new HttpHeaders();
+        responseHeaders.set(HttpHeaders.ETAG, "\"abc123\"");
+        responseHeaders.set(HttpHeaders.LAST_MODIFIED, "Thu, 17 Dec 2026 18:45:00 GMT");
+        server.expect(requestTo(ChessComFixtures.NEWEST_ARCHIVE))
+                .andRespond(withSuccess(fixture("/chesscom/month-2026-12.json"), MediaType.APPLICATION_JSON)
+                        .headers(responseHeaders));
+
+        MonthFetchResult result = client.fetchMonth(ChessComFixtures.NEWEST_ARCHIVE, null, null);
+
+        assertThat(result.notModified()).isFalse();
+        assertThat(result.games()).hasSize(4);
+        assertThat(result.etag()).isEqualTo("\"abc123\"");
+        assertThat(result.lastModified()).isEqualTo("Thu, 17 Dec 2026 18:45:00 GMT");
+    }
+
+    @Test
+    void monthFetchSendsStoredHeadersAndUnderstands304() {
+        server.expect(requestTo(ChessComFixtures.NEWEST_ARCHIVE))
+                .andExpect(header(HttpHeaders.IF_NONE_MATCH, "\"abc123\""))
+                .andExpect(header(HttpHeaders.IF_MODIFIED_SINCE, "Thu, 17 Dec 2026 18:45:00 GMT"))
+                .andRespond(withStatus(HttpStatus.NOT_MODIFIED));
+
+        MonthFetchResult result = client.fetchMonth(
+                ChessComFixtures.NEWEST_ARCHIVE, "\"abc123\"", "Thu, 17 Dec 2026 18:45:00 GMT");
+
+        assertThat(result.notModified()).isTrue();
+        assertThat(result.games()).isEmpty();
+        server.verify();
     }
 
     private static String fixture(String path) throws IOException {

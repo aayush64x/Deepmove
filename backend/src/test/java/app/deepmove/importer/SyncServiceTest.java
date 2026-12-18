@@ -11,7 +11,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -41,9 +43,9 @@ class SyncServiceTest {
         jdbcTemplate.update("INSERT INTO users (chesscom_username) VALUES ('deepmovetester')");
 
         when(chessComClient.getArchiveUrls(anyString())).thenReturn(ChessComFixtures.archiveUrls());
-        when(chessComClient.getMonthGames(ChessComFixtures.NEWEST_ARCHIVE))
-                .thenReturn(ChessComFixtures.december2026Games());
-        when(chessComClient.getMonthGames(ChessComFixtures.OLDER_ARCHIVE)).thenReturn(List.of());
+        when(chessComClient.fetchMonth(ChessComFixtures.NEWEST_ARCHIVE, null, null))
+                .thenReturn(fullMonth(ChessComFixtures.december2026Games()));
+        when(chessComClient.fetchMonth(ChessComFixtures.OLDER_ARCHIVE, null, null)).thenReturn(fullMonth(List.of()));
     }
 
     @Test
@@ -105,7 +107,7 @@ class SyncServiceTest {
         for (int i = 0; i < 25; i++) {
             games.add(copyWithUuid(template, "copy-" + i, template.endTime() + i));
         }
-        when(chessComClient.getMonthGames(ChessComFixtures.NEWEST_ARCHIVE)).thenReturn(games);
+        when(chessComClient.fetchMonth(ChessComFixtures.NEWEST_ARCHIVE, null, null)).thenReturn(fullMonth(games));
 
         SyncStatus status = runImportAndWait();
 
@@ -113,7 +115,7 @@ class SyncServiceTest {
         List<String> importedIds = jdbcTemplate.queryForList("SELECT source_game_id FROM games", String.class);
         // The 5 oldest copies are never reached.
         assertThat(importedIds).doesNotContain("copy-0", "copy-1", "copy-2", "copy-3", "copy-4");
-        verify(chessComClient, never()).getMonthGames(ChessComFixtures.OLDER_ARCHIVE);
+        verify(chessComClient, never()).fetchMonth(eq(ChessComFixtures.OLDER_ARCHIVE), any(), any());
     }
 
     @Test
@@ -122,7 +124,8 @@ class SyncServiceTest {
         ChessComGame broken = new ChessComGame(good.url(), "1. e4 e5 2. Ke3 Ke6 3. Qh8 *", good.timeControl(),
                 good.endTime() + 60, good.rated(), "broken-game", good.timeClass(), good.rules(),
                 good.white(), good.black());
-        when(chessComClient.getMonthGames(ChessComFixtures.NEWEST_ARCHIVE)).thenReturn(List.of(good, broken));
+        when(chessComClient.fetchMonth(ChessComFixtures.NEWEST_ARCHIVE, null, null))
+                .thenReturn(fullMonth(List.of(good, broken)));
 
         SyncStatus status = runImportAndWait();
 
@@ -145,7 +148,7 @@ class SyncServiceTest {
     }
 
     private SyncStatus runImportAndWait() throws InterruptedException {
-        syncService.startLatestGamesImport();
+        syncService.startImport(SyncMode.LATEST_20);
         return waitUntilFinished(syncService);
     }
 
@@ -161,7 +164,12 @@ class SyncServiceTest {
         throw new AssertionError("Import did not finish within 10 seconds");
     }
 
-    private static ChessComGame copyWithUuid(ChessComGame game, String uuid, long endTime) {
+    // A 200 answer without ETag or Last-Modified headers.
+    static MonthFetchResult fullMonth(List<ChessComGame> games) {
+        return new MonthFetchResult(false, games, null, null);
+    }
+
+    static ChessComGame copyWithUuid(ChessComGame game, String uuid, long endTime) {
         return new ChessComGame(game.url(), game.pgn(), game.timeControl(), endTime, game.rated(), uuid,
                 game.timeClass(), game.rules(), game.white(), game.black());
     }
