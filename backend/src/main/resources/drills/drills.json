@@ -1,0 +1,200 @@
+[
+  {
+    "id": "queen-mate",
+    "title": "Queen and king mate",
+    "category": "basic-mates",
+    "fen": "8/8/8/4k3/8/8/8/3QK3 w - - 0 1",
+    "playerColor": "white",
+    "goal": "win",
+    "hint": "Use the queen to shrink the king's box a knight's move away, then bring your king up. Watch out for stalemate."
+  },
+  {
+    "id": "queen-mate-black",
+    "title": "Queen and king mate as Black",
+    "category": "basic-mates",
+    "fen": "3qk3/8/8/8/4K3/8/8/8 b - - 0 1",
+    "playerColor": "black",
+    "goal": "win",
+    "hint": "Same plan from the other side: box the king in with the queen, walk your king over, and never leave it without a move."
+  },
+  {
+    "id": "rook-mate",
+    "title": "Rook and king mate",
+    "category": "basic-mates",
+    "fen": "8/8/8/3k4/8/8/8/R3K3 w - - 0 1",
+    "playerColor": "white",
+    "goal": "win",
+    "hint": "Cut the king off along a rank or file with the rook, then bring your king to face it and push it back one line at a time."
+  },
+  {
+    "id": "rook-mate-black",
+    "title": "Rook and king mate as Black",
+    "category": "basic-mates",
+    "fen": "4k2r/8/8/8/4K3/8/8/8 b - - 0 1",
+    "playerColor": "black",
+    "goal": "win",
+    "hint": "Bring your king forward first, then use the rook to cut the white king off and drive it to the edge."
+  },
+  {
+    "id": "two-rooks",
+    "title": "Two rooks ladder mate",
+    "category": "basic-mates",
+    "fen": "8/8/3k4/8/8/8/8/R3K2R w - - 0 1",
+    "playerColor": "white",
+    "goal": "win",
+    "hint": "The rooks take turns: one guards a rank, the other checks on the next one. Keep them far from the king."
+  },
+  {
+    "id": "opposition-win",
+    "title": "Take the opposition",
+    "category": "king-and-pawn",
+    "fen": "8/8/4k3/8/8/4K3/4P3/8 w - - 0 1",
+    "playerColor": "white",
+    "goal": "win",
+    "hint": "Walk your king in front of the pawn before pushing it. Kings facing each other with one square between: the side not to move wins the duel."
+  },
+  {
+    "id": "king-in-front",
+    "title": "King in front of the pawn",
+    "category": "king-and-pawn",
+    "fen": "4k3/8/8/4K3/4P3/8/8/8 w - - 0 1",
+    "playerColor": "white",
+    "goal": "win",
+    "hint": "Your king is ahead of the pawn, so go forward with the king first. The pawn follows once its path is safe."
+  },
+  {
+    "id": "opposition-draw",
+    "title": "Hold the opposition",
+    "category": "king-and-pawn",
+    "fen": "8/4k3/8/8/4K3/4P3/8/8 b - - 0 1",
+    "playerColor": "black",
+    "goal": "draw",
+    "hint": "Stand right in front of the pawn, facing the white king with one square between you. When you must step back, go straight back, not to the side."
+  },
+  {
+    "id": "square-catch",
+    "title": "Catch the pawn: the square",
+    "category": "king-and-pawn",
+    "fen": "7k/8/8/8/p7/8/4K3/8 w - - 0 1",
+    "playerColor": "white",
+    "goal": "draw",
+    "hint": "Draw a square from the pawn to its promotion rank. If your king steps inside it, you catch the pawn."
+  },
+  {
+    "id": "square-run",
+    "title": "Outrun the king",
+    "category": "king-and-pawn",
+    "fen": "8/8/8/8/2k5/8/6P1/6K1 w - - 0 1",
+    "playerColor": "white",
+    "goal": "win",
+    "hint": "Count the squares: can the black king reach the pawn's square in time? If not, just push."
+  },
+  {
+    "id": "rook-pawn-draw",
+    "title": "Rook pawn: reach the corner",
+    "category": "king-and-pawn",
+    "fen": "3k4/8/8/1K6/P7/8/8/8 b - - 0 1",
+    "playerColor": "black",
+    "goal": "draw",
+    "hint": "An a-pawn cannot win if your king gets to the corner in front of it. Head for c7 and b8."
+  },
+  {
+    "id": "c-pawn-draw",
+    "title": "Stop the c-pawn",
+    "category": "king-and-pawn",
+    "fen": "2k5/8/8/1KP5/8/8/8/8 b - - 0 1",
+    "playerColor": "black",
+    "goal": "draw",
+    "hint": "Stay on the squares right in front of the pawn and take the opposition when the white king comes close."
+  },
+  {
+    "id": "outside-passer",
+    "title": "The outside passed pawn",
+    "category": "king-and-pawn",
+    "fen": "8/5pk1/8/6P1/P7/8/5K2/8 w - - 0 1",
+    "playerColor": "white",
+    "goal": "win",
+    "hint": "Push the far a-pawn to pull the black king away, then march your king to the other side and win the f-pawn."
+  },
+  {
+    "id": "lucena",
+    "title": "Lucena: build a bridge",
+    "category": "rook-endings",
+    "fen": "1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1",
+    "playerColor": "white",
+    "goal": "win",
+    "hint": "Check the black king away from the pawn first, then put your rook on the fourth rank to block the checks."
+  },
+  {
+    "id": "philidor",
+    "title": "Philidor: the third-rank defence",
+    "category": "rook-endings",
+    "fen": "3k4/8/8/3PK3/8/8/R7/7r b - - 0 1",
+    "playerColor": "black",
+    "goal": "draw",
+    "hint": "Put your rook on the sixth rank so the white king cannot come forward. Once the pawn advances, check from behind."
+  },
+  {
+    "id": "rook-cutoff",
+    "title": "Rook and pawn against king",
+    "category": "rook-endings",
+    "fen": "8/8/8/8/1k6/8/4PK2/4R3 w - - 0 1",
+    "playerColor": "white",
+    "goal": "win",
+    "hint": "Keep the rook behind the pawn and walk your king up with it. Do not let the black king attack the pawn."
+  },
+  {
+    "id": "extra-rook",
+    "title": "A rook up",
+    "category": "convert",
+    "fen": "5k2/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+    "playerColor": "white",
+    "goal": "win",
+    "hint": "Activate the rook on the seventh rank, make room for your king, and trade pawns when you can."
+  },
+  {
+    "id": "extra-rook-black",
+    "title": "A rook up as Black",
+    "category": "convert",
+    "fen": "3r2k1/5ppp/8/8/8/7P/5PP1/6K1 b - - 0 1",
+    "playerColor": "black",
+    "goal": "win",
+    "hint": "No need to hurry. Bring the rook to your second rank, then your king, and win pawns one by one."
+  },
+  {
+    "id": "extra-knight",
+    "title": "A knight up",
+    "category": "convert",
+    "fen": "6k1/5pp1/7p/8/8/2N4P/5PP1/6K1 w - - 0 1",
+    "playerColor": "white",
+    "goal": "win",
+    "hint": "Bring your king to the center, keep your pawns safe, and use the knight to win black pawns."
+  },
+  {
+    "id": "extra-bishop",
+    "title": "A bishop up",
+    "category": "convert",
+    "fen": "6k1/p4pp1/7p/8/8/7P/P2B1PP1/6K1 w - - 0 1",
+    "playerColor": "white",
+    "goal": "win",
+    "hint": "Win or block the a-pawn with the bishop, then use your king and extra piece to create a passed pawn."
+  },
+  {
+    "id": "queen-vs-rook",
+    "title": "Queen against rook with pawns",
+    "category": "convert",
+    "fen": "r5k1/5ppp/8/8/8/8/5PPP/3QR1K1 w - - 0 1",
+    "playerColor": "white",
+    "goal": "win",
+    "hint": "You are a queen up. Watch your back rank, keep your pieces together, and look for checks that win the rook."
+  },
+  {
+    "id": "extra-knight-black",
+    "title": "A knight up as Black",
+    "category": "convert",
+    "fen": "6k1/pp3pp1/2n4p/8/8/7P/PP3PP1/6K1 b - - 0 1",
+    "playerColor": "black",
+    "goal": "win",
+    "hint": "Centralize your king and knight, keep pawns protected, and push your queenside majority."
+  }
+]
