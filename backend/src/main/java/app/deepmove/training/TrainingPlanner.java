@@ -28,24 +28,42 @@ final class TrainingPlanner {
 
     private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
 
-    private record Theme(String key, String title, String reason) {
+    record Theme(String key, String title, String reason) {
     }
 
-    // The core skills for a 500-1500 player (the same reasons as on the Puzzles page).
-    private static final List<Theme> CORE_THEMES = List.of(
+    // The core skills to train at each rating, lowest band first (the same as on the Puzzles page).
+    // A player without a rating yet gets the first band.
+    private static final List<Theme> CORE_THEMES_UNDER_1200 = List.of(
             new Theme("hangingPiece", "Hanging piece",
-                    "At your level most games are won and lost by pieces left undefended."),
+                    "Below 1200 most games are won and lost by pieces left undefended."),
             new Theme("fork", "Fork", "Forks are the most common way to win material."),
             new Theme("mateIn1", "Mate in 1",
                     "Seeing mate in one stops you from missing quick wins, and from walking into them."));
+    private static final List<Theme> CORE_THEMES_UNDER_1800 = List.of(
+            new Theme("fork", "Fork", "Forks are the most common way to win material."),
+            new Theme("pin", "Pin", "Pins win material and tie down defenders."),
+            new Theme("mateIn2", "Mate in 2", "Seeing a mate two moves ahead turns attacks into wins."));
+    private static final List<Theme> CORE_THEMES_FROM_1800 = List.of(
+            new Theme("discoveredAttack", "Discovered attack",
+                    "Discovered attacks hide one threat behind another, so they are easy to miss."),
+            new Theme("skewer", "Skewer", "Skewers win the piece standing behind a bigger one."),
+            new Theme("defensiveMove", "Defensive move",
+                    "Strong opponents attack well: finding the only defence saves many games."));
+
+    static List<Theme> coreThemes(Integer rating) {
+        if (rating == null || rating < 1200) {
+            return CORE_THEMES_UNDER_1200;
+        }
+        return rating < 1800 ? CORE_THEMES_UNDER_1800 : CORE_THEMES_FROM_1800;
+    }
 
     private TrainingPlanner() {
     }
 
     // `positions` in review order (PracticeService.scheduledPositions), `drills` in the file's order.
-    // `zone` gives the local date a game was played on.
+    // `zone` gives the local date a game was played on. `rating` is the player's latest rating, or null.
     static List<PlannedItem> plan(List<ScheduledPosition> positions, List<DrillListItem> drills,
-            List<PhaseInsight> phases, LocalDate today, ZoneId zone) {
+            List<PhaseInsight> phases, Integer rating, LocalDate today, ZoneId zone) {
         List<PlannedItem> items = new ArrayList<>();
         positions.stream()
                 .filter(item -> !item.review().status().equals(PracticeSchedule.LATER))
@@ -55,7 +73,7 @@ final class TrainingPlanner {
         if (drill != null) {
             items.add(drill);
         }
-        items.add(themeItem(phases, today));
+        items.add(themeItem(phases, rating, today));
         return items;
     }
 
@@ -113,7 +131,7 @@ final class TrainingPlanner {
         return null;
     }
 
-    private static PlannedItem themeItem(List<PhaseInsight> phases, LocalDate today) {
+    private static PlannedItem themeItem(List<PhaseInsight> phases, Integer rating, LocalDate today) {
         List<Theme> candidates = new ArrayList<>();
         PhaseInsight worst = worstPhase(phases);
         if (worst != null) {
@@ -122,7 +140,7 @@ final class TrainingPlanner {
             candidates.add(new Theme(worst.phase(), title, "Most of your blunders are in the %s (%d of %d)."
                     .formatted(worst.phase(), worst.blunders(), totalBlunders)));
         }
-        candidates.addAll(CORE_THEMES);
+        candidates.addAll(coreThemes(rating));
         Theme theme = candidates.get((int) (today.toEpochDay() % candidates.size()));
         return PlannedItem.theme(theme.title(), theme.reason(), theme.key());
     }

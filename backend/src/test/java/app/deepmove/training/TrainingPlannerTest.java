@@ -35,7 +35,7 @@ class TrainingPlannerTest {
     @Test
     void aNewDrillWhenNoneWasLost() {
         List<PlannedItem> plan = TrainingPlanner.plan(List.of(),
-                List.of(drill("queen-mate", "success", 2), drill("rook-mate", null, 0)), List.of(), TODAY, ZONE);
+                List.of(drill("queen-mate", "success", 2), drill("rook-mate", null, 0)), List.of(), null, TODAY, ZONE);
 
         assertThat(plan).hasSize(2);
         assertThat(plan.get(0).drillId()).isEqualTo("rook-mate");
@@ -45,11 +45,23 @@ class TrainingPlannerTest {
     @Test
     void noDrillWhenEveryDrillIsWon() {
         List<PlannedItem> plan = TrainingPlanner.plan(List.of(), List.of(drill("queen-mate", "success", 1)),
-                List.of(), TODAY, ZONE);
+                List.of(), null, TODAY, ZONE);
 
         assertThat(plan).extracting(PlannedItem::kind).containsExactly(TrainingPlanner.THEME);
         // Without blunders the theme is one of the core three, picked by the day.
         assertThat(plan.get(0).theme()).isIn("hangingPiece", "fork", "mateIn1");
+    }
+
+    @Test
+    void coreThemesFollowTheRating() {
+        assertThat(TrainingPlanner.coreThemes(null)).extracting(TrainingPlanner.Theme::key)
+                .containsExactly("hangingPiece", "fork", "mateIn1");
+        assertThat(TrainingPlanner.coreThemes(1199)).extracting(TrainingPlanner.Theme::key)
+                .containsExactly("hangingPiece", "fork", "mateIn1");
+        assertThat(TrainingPlanner.coreThemes(1200)).extracting(TrainingPlanner.Theme::key)
+                .containsExactly("fork", "pin", "mateIn2");
+        assertThat(TrainingPlanner.coreThemes(1800)).extracting(TrainingPlanner.Theme::key)
+                .containsExactly("discoveredAttack", "skewer", "defensiveMove");
     }
 
     private static DrillListItem drill(String id, String bestResult, int finished) {

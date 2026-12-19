@@ -1,4 +1,5 @@
 import { useInsights, type PhaseInsight } from '../api/insights.ts'
+import { useSummary } from '../api/summary.ts'
 import { useWeaknesses } from '../api/weaknesses.ts'
 import { Loading, PageHeader } from '../components/ui.tsx'
 import { plural } from '../format.ts'
@@ -6,7 +7,7 @@ import { motifs } from '../motifs.ts'
 
 // Puzzles by theme: links to Lichess themed training (no local puzzle database for now, see
 // docs/PRD.md section 13). The themes for the player's recurring weaknesses come first, then the game
-// phase where they blunder most, then a fixed beginner core, then the other themes.
+// phase where they blunder most, then the core skills for their rating, then the other themes.
 
 type Theme = {
   // Lichess's own theme key: https://lichess.org/training/{key}
@@ -30,21 +31,39 @@ const themes: Theme[] = [
   { key: 'endgame', title: 'Endgame', about: 'Tactics with few pieces left.' },
 ]
 
-// The core skills for a 500-1500 player, always suggested.
-const coreReasons: Record<string, string> = {
-  hangingPiece: 'At your level most games are won and lost by pieces left undefended.',
-  fork: 'Forks are the most common way to win material.',
-  mateIn1: 'Seeing mate in one stops you from missing quick wins, and from walking into them.',
+// The core skills for each rating band, always suggested (the same as the Today plan's themes,
+// see TrainingPlanner.java). A player without a rating yet gets the first band.
+function coreReasons(rating: number | undefined): Record<string, string> {
+  if (rating === undefined || rating < 1200) {
+    return {
+      hangingPiece: 'Below 1200 most games are won and lost by pieces left undefended.',
+      fork: 'Forks are the most common way to win material.',
+      mateIn1: 'Seeing mate in one stops you from missing quick wins, and from walking into them.',
+    }
+  }
+  if (rating < 1800) {
+    return {
+      fork: 'Forks are the most common way to win material.',
+      pin: 'Pins win material and tie down defenders.',
+      mateIn2: 'Seeing a mate two moves ahead turns attacks into wins.',
+    }
+  }
+  return {
+    discoveredAttack: 'Discovered attacks hide one threat behind another, so they are easy to miss.',
+    skewer: 'Skewers win the piece standing behind a bigger one.',
+    defensiveMove: 'Strong opponents attack well: finding the only defence saves many games.',
+  }
 }
 
 type Suggestion = { theme: Theme; reason: string }
 
 export default function PuzzlesPage() {
-  // Insights and weaknesses only decide the order; the page works without them.
+  // Insights, weaknesses and the rating only decide the order; the page works without them.
   const { data: insights, isPending: insightsPending } = useInsights()
   const { data: weaknesses, isPending: weaknessesPending } = useWeaknesses()
+  const { data: summary, isPending: summaryPending } = useSummary()
 
-  if (insightsPending || weaknessesPending) {
+  if (insightsPending || weaknessesPending || summaryPending) {
     return <Loading label="Loading puzzles…" />
   }
 
@@ -72,7 +91,7 @@ export default function PuzzlesPage() {
       `Most of your blunders happen in the ${phase.phase} (${phase.blunders} of your ${totalBlunders(phases)}).`,
     )
   }
-  for (const [key, reason] of Object.entries(coreReasons)) {
+  for (const [key, reason] of Object.entries(coreReasons(summary?.ratingHistory.at(-1)?.rating))) {
     suggest(key, reason)
   }
   const suggestedKeys = new Set(suggestions.map((suggestion) => suggestion.theme.key))

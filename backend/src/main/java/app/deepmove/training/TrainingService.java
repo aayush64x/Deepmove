@@ -42,7 +42,8 @@ public class TrainingService {
         List<ScheduledPosition> positions = practiceService.scheduledPositions(null);
         if (trainingRepository.findItems(today).isEmpty()) {
             List<PlannedItem> plan = TrainingPlanner.plan(positions, drillService.list(),
-                    insightsService.getInsights().byPhase(), today, localDays.zone());
+                    insightsService.getInsights().byPhase(), trainingRepository.findLatestRating(), today,
+                    localDays.zone());
             trainingRepository.insertItems(today, plan);
         }
         int practiceDue = (int) positions.stream()

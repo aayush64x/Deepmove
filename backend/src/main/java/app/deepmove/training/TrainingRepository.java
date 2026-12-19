@@ -75,6 +75,18 @@ public class TrainingRepository {
         return found > 0;
     }
 
+    // The current player's rating in their most recent game, or null when no game has one.
+    Integer findLatestRating() {
+        List<Integer> ratings = jdbcTemplate.queryForList("""
+                SELECT CASE WHEN player_color = 'white' THEN white_rating ELSE black_rating END AS rating
+                FROM games
+                WHERE user_id = ?
+                ORDER BY played_at DESC, id DESC
+                LIMIT 1
+                """, Integer.class, playerRepository.findUserId());
+        return ratings.isEmpty() ? null : ratings.get(0);
+    }
+
     // Practice positions tried on that day.
     Set<PlyKey> findPositionsTried(LocalDate day, ZoneId zone) {
         return new HashSet<>(jdbcTemplate.query("""
