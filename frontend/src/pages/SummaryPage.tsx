@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useSummary, type BiggestBlunder, type MistakeAverages, type Summary } from '../api/summary.ts'
+import Progress from '../components/Progress.tsx'
 import RatingChart from '../components/RatingChart.tsx'
 import { EmptyState, ErrorBox, Loading, PageHeader } from '../components/ui.tsx'
 import { formatDate } from '../format.ts'
@@ -61,6 +62,10 @@ export default function SummaryPage() {
           <ComparisonTable last10={summary.last10} allGames={summary.allGames} />
         </div>
       )}
+      <div className="section">
+        <h2>Progress per 10 games</h2>
+        <Progress blocks={summary.progress} />
+      </div>
       <div className="section">
         <h2>Rating</h2>
         <div className="card rating-card">

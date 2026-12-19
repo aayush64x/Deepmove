@@ -2037,3 +2037,81 @@ kbd {
     display: none;
   }
 }
+
+/* Summary: progress per 10 games, a small line per metric above the table. */
+
+.progress-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+}
+
+.progress-value {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-value .trend {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.progress-empty {
+  font-size: 0.88rem;
+}
+
+.sparkline {
+  width: 100%;
+  height: auto;
+  margin-top: 4px;
+}
+
+.sparkline-base {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.sparkline-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sparkline-dot {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.sparkline-hit {
+  fill: transparent;
+  cursor: default;
+}
+
+.progress-table td:not(:first-child),
+.progress-table th:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .progress-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

@@ -25,6 +25,22 @@ export type RatingPoint = {
   rating: number
 }
 
+// One block of 10 games, oldest block first (docs/contracts/progress.md).
+// The averages are null when there is nothing to average.
+export type ProgressBlock = {
+  fromGame: number
+  toGame: number
+  firstPlayedAt: string
+  lastPlayedAt: string
+  games: number
+  winRate: number
+  analyzedGames: number
+  blundersPerGame: number | null
+  averageWinLossPerMove: number | null
+  practiceTries: number
+  practiceAccuracy: number | null
+}
+
 // See docs/contracts/slice-3.md.
 export type Summary = {
   record: { wins: number; losses: number; draws: number }
@@ -34,6 +50,7 @@ export type Summary = {
   biggestBlunders: BiggestBlunder[]
   // Oldest first.
   ratingHistory: RatingPoint[]
+  progress: ProgressBlock[]
 }
 
 export function useSummary() {
