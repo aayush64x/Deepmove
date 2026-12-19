@@ -1,15 +1,62 @@
+# Deepmove on this Mac: one command starts everything.
+#   docker compose up -d --build     then open http://localhost:8088
+# Every service restarts by itself whenever Docker Desktop starts.
+
 services:
   postgres:
     image: postgres:17
+    restart: unless-stopped
     environment:
       POSTGRES_DB: deepmove
       POSTGRES_USER: deepmove
       POSTGRES_PASSWORD: deepmove
+    # Open on this Mac only, so `./mvnw spring-boot:run` and the tests can use it too.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - deepmove-data:/var/lib/postgresql/data
       - ./docker/create-test-database.sql:/docker-entrypoint-initdb.d/create-test-database.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "deepmove"]
+      interval: 5s
+      retries: 10
+
+  # The Spring Boot API, with Stockfish inside the image.
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/deepmove
+      DB_USER: deepmove
+      DB_PASSWORD: deepmove
+
+  # Caddy serves the built React app and sends /api to the backend.
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8088:80"
+
+  # Once a day: dump the database into ~/deepmove-backups and keep the newest 7 dumps.
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: deepmove
+      PGPASSWORD: deepmove
+    volumes:
+      - ${HOME}/deepmove-backups:/backups
+      - ./docker/backup.sh:/backup.sh:ro
+    entrypoint: ["sh", "/backup.sh"]
 
 volumes:
   deepmove-data:
