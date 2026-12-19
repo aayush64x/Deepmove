@@ -1,6 +1,7 @@
 package app.deepmove.summary;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -63,6 +64,30 @@ public class SummaryRepository {
                         resultSet.getInt("mistakes"),
                         resultSet.getInt("inaccuracies")),
                 classifierVersion);
+    }
+
+    // Every imported game, oldest first.
+    public List<PlayedGame> findGamesOldestFirst() {
+        return jdbcTemplate.query("""
+                SELECT id, played_at, player_result FROM games ORDER BY played_at, id
+                """,
+                (resultSet, rowNumber) -> new PlayedGame(
+                        resultSet.getLong("id"),
+                        resultSet.getObject("played_at", OffsetDateTime.class).toInstant(),
+                        resultSet.getString("player_result").equals("win")));
+    }
+
+    // The first try of each local day on each practice position, as the review schedule counts them.
+    public List<CountedTry> findCountedPracticeTries(ZoneId zone) {
+        return jdbcTemplate.query("""
+                SELECT DISTINCT ON (game_id, ply, day) created_at, result
+                FROM (SELECT *, (created_at AT TIME ZONE ?)::date AS day FROM practice_attempts) tries
+                ORDER BY game_id, ply, day, created_at, id
+                """,
+                (resultSet, rowNumber) -> new CountedTry(
+                        resultSet.getObject("created_at", OffsetDateTime.class).toInstant(),
+                        !resultSet.getString("result").equals("miss")),
+                zone.getId());
     }
 
     // The player's moves labelled blunder with the largest win loss first. The engine's best move

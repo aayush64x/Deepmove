@@ -80,7 +80,59 @@ class SummaryControllerTest {
                 .andExpect(jsonPath("$.last10.games").value(0))
                 .andExpect(jsonPath("$.last10.averageWinLossPerMove").value(nullValue()))
                 .andExpect(jsonPath("$.biggestBlunders", hasSize(0)))
-                .andExpect(jsonPath("$.ratingHistory", hasSize(0)));
+                .andExpect(jsonPath("$.ratingHistory", hasSize(0)))
+                .andExpect(jsonPath("$.progress", hasSize(0)));
+    }
+
+    @Test
+    void progressCutsTheGamesIntoBlocksOf10() throws Exception {
+        seedGames();
+        // Practice on game 1's ply 3. Game n is played on Nov n at 19:00 UTC.
+        insertPracticeTry("2026-11-05T20:00:00Z", "miss");
+        insertPracticeTry("2026-11-05T20:05:00Z", "best");   // the same day again: not counted
+        insertPracticeTry("2026-11-12T20:00:00Z", "good");   // after game 11: second block
+        insertPracticeTry("2026-11-13T20:00:00Z", "miss");
+
+        mockMvc.perform(get("/api/summary"))
+                .andExpect(jsonPath("$.progress", hasSize(2)))
+                .andExpect(jsonPath("$.progress[0].fromGame").value(1))
+                .andExpect(jsonPath("$.progress[0].toGame").value(10))
+                .andExpect(jsonPath("$.progress[0].firstPlayedAt").value("2026-11-01T19:00:00Z"))
+                .andExpect(jsonPath("$.progress[0].lastPlayedAt").value("2026-11-10T19:00:00Z"))
+                .andExpect(jsonPath("$.progress[0].games").value(10))
+                .andExpect(jsonPath("$.progress[0].winRate").value(30.0))                 // games 3, 6, 9
+                .andExpect(jsonPath("$.progress[0].analyzedGames").value(10))
+                .andExpect(jsonPath("$.progress[0].blundersPerGame").value(0.2))
+                .andExpect(jsonPath("$.progress[0].averageWinLossPerMove").value(6.9))   // 138 / 20 moves
+                .andExpect(jsonPath("$.progress[0].practiceTries").value(1))
+                .andExpect(jsonPath("$.progress[0].practiceAccuracy").value(0.0))
+                // Games 11 to 14: 13 is not analyzed, 14 only with an old classifier version.
+                .andExpect(jsonPath("$.progress[1].fromGame").value(11))
+                .andExpect(jsonPath("$.progress[1].toGame").value(14))
+                .andExpect(jsonPath("$.progress[1].games").value(4))
+                .andExpect(jsonPath("$.progress[1].winRate").value(25.0))                // game 12
+                .andExpect(jsonPath("$.progress[1].analyzedGames").value(2))
+                .andExpect(jsonPath("$.progress[1].blundersPerGame").value(0.0))
+                .andExpect(jsonPath("$.progress[1].averageWinLossPerMove").value(6.5))   // 26 / 4 moves
+                .andExpect(jsonPath("$.progress[1].practiceTries").value(2))
+                .andExpect(jsonPath("$.progress[1].practiceAccuracy").value(50.0));
+    }
+
+    @Test
+    void noPracticeGivesNoAccuracy() throws Exception {
+        insertGame(1);
+
+        mockMvc.perform(get("/api/summary"))
+                .andExpect(jsonPath("$.progress", hasSize(1)))
+                .andExpect(jsonPath("$.progress[0].analyzedGames").value(0))
+                .andExpect(jsonPath("$.progress[0].blundersPerGame").value(nullValue()))
+                .andExpect(jsonPath("$.progress[0].practiceTries").value(0))
+                .andExpect(jsonPath("$.progress[0].practiceAccuracy").value(nullValue()));
+    }
+
+    private void insertPracticeTry(String at, String result) {
+        jdbcTemplate.update("INSERT INTO practice_attempts (game_id, ply, uci, result, created_at) VALUES (?, 3, 'a1a2', ?, ?)",
+                gameId(1), result, Timestamp.from(java.time.Instant.parse(at)));
     }
 
     @Test
