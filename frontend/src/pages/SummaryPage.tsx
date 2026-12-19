@@ -1,14 +1,14 @@
 import { Link } from 'react-router-dom'
+import { useProfile } from '../api/profile.ts'
 import { useSummary, type BiggestBlunder, type MistakeAverages, type Summary } from '../api/summary.ts'
 import Progress from '../components/Progress.tsx'
 import RatingChart from '../components/RatingChart.tsx'
 import { EmptyState, ErrorBox, Loading, PageHeader } from '../components/ui.tsx'
 import { formatDate } from '../format.ts'
 
-const ratingGoal = 1500
-
 export default function SummaryPage() {
   const { data: summary, isPending, isError, error } = useSummary()
+  const ratingGoal = useProfile().data?.ratingGoal ?? null
 
   if (isPending) {
     return <Loading label="Loading summary…" />
@@ -41,8 +41,8 @@ export default function SummaryPage() {
 
   return (
     <section>
-      <PageHeader title="Summary" subtitle={`Across your ${totalGames} imported 10-minute games.`} />
-      <StatCards summary={summary} totalGames={totalGames} />
+      <PageHeader title="Summary" subtitle={`Across your ${totalGames} imported games.`} />
+      <StatCards summary={summary} totalGames={totalGames} ratingGoal={ratingGoal} />
       {summary.gamesAnalyzed === 0 ? (
         <div className="card section">
           <EmptyState
@@ -67,7 +67,7 @@ export default function SummaryPage() {
         <Progress blocks={summary.progress} />
       </div>
       <div className="section">
-        <h2>Rating</h2>
+        <h2>{ratingTitle(summary.ratingHistory.at(-1)?.timeClass)}</h2>
         <div className="card rating-card">
           <RatingChart points={summary.ratingHistory} goal={ratingGoal} />
         </div>
@@ -82,7 +82,17 @@ export default function SummaryPage() {
   )
 }
 
-function StatCards({ summary, totalGames }: { summary: Summary; totalGames: number }) {
+// "Rapid rating": the chart shows one time class (see RatingPoint).
+function ratingTitle(timeClass: string | null | undefined): string {
+  if (!timeClass) {
+    return 'Rating'
+  }
+  return `${timeClass.charAt(0).toUpperCase()}${timeClass.slice(1)} rating`
+}
+
+type StatCardsProps = { summary: Summary; totalGames: number; ratingGoal: number | null }
+
+function StatCards({ summary, totalGames, ratingGoal }: StatCardsProps) {
   const { wins, losses, draws } = summary.record
   const winRate = Math.round((wins / totalGames) * 100)
   const latestRating = summary.ratingHistory.at(-1)?.rating
@@ -108,7 +118,7 @@ function StatCards({ summary, totalGames }: { summary: Summary; totalGames: numb
       <div className="card stat">
         <span className="stat-label">Rating</span>
         <span className="stat-value">{latestRating ?? '—'}</span>
-        <span className="stat-detail">{describeGoal(latestRating)}</span>
+        <span className="stat-detail">{describeGoal(latestRating, ratingGoal)}</span>
       </div>
       <div className="card stat">
         <span className="stat-label">Analyzed</span>
@@ -119,9 +129,12 @@ function StatCards({ summary, totalGames }: { summary: Summary; totalGames: numb
   )
 }
 
-function describeGoal(rating: number | undefined): string {
+function describeGoal(rating: number | undefined, ratingGoal: number | null): string {
   if (rating === undefined) {
     return 'No rating yet'
+  }
+  if (ratingGoal === null) {
+    return 'Set a goal on the account page'
   }
   if (rating >= ratingGoal) {
     return `Goal of ${ratingGoal} reached`

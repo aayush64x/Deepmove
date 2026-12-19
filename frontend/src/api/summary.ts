@@ -20,9 +20,11 @@ export type BiggestBlunder = {
   opponentUsername: string
 }
 
+// Ratings of the time class the player has the most games in (Chess.com rates each one apart).
 export type RatingPoint = {
   playedAt: string
   rating: number
+  timeClass: string | null
 }
 
 // One block of 10 games, oldest block first (docs/contracts/progress.md).

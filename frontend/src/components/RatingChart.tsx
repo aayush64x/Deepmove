@@ -4,7 +4,8 @@ import { formatDate } from '../format.ts'
 type Props = {
   // Oldest first.
   points: RatingPoint[]
-  goal: number
+  // Null: the player set no goal, so there is no goal line.
+  goal: number | null
 }
 
 // Size of the drawing in SVG units. The SVG scales with the page width and keeps its shape, so text stays readable.
@@ -14,14 +15,15 @@ const margin = { top: 14, right: 64, bottom: 28, left: 44 }
 const plotWidth = width - margin.left - margin.right
 const plotHeight = height - margin.top - margin.bottom
 
-// The player's rating over time as a line, with a dashed line at the goal rating.
+// The player's rating over time as a line, with a dashed line at the goal rating when there is one.
 export default function RatingChart({ points, goal }: Props) {
   if (points.length === 0) {
     return <p className="muted">No ratings yet.</p>
   }
 
   const ratings = points.map((point) => point.rating)
-  const ticks = yTicks(Math.min(...ratings, goal), Math.max(...ratings, goal))
+  const shown = goal === null ? ratings : [...ratings, goal]
+  const ticks = yTicks(Math.min(...shown), Math.max(...shown))
   const lowest = ticks[0]
   const highest = ticks[ticks.length - 1]
   const times = points.map((point) => new Date(point.playedAt).getTime())
@@ -54,10 +56,14 @@ export default function RatingChart({ points, goal }: Props) {
           </text>
         </g>
       ))}
-      <line className="rating-goal" x1={margin.left} x2={margin.left + plotWidth} y1={y(goal)} y2={y(goal)} />
-      <text className="rating-goal-text" x={margin.left + plotWidth + 6} y={y(goal)} dominantBaseline="middle">
-        Goal {goal}
-      </text>
+      {goal !== null && (
+        <>
+          <line className="rating-goal" x1={margin.left} x2={margin.left + plotWidth} y1={y(goal)} y2={y(goal)} />
+          <text className="rating-goal-text" x={margin.left + plotWidth + 6} y={y(goal)} dominantBaseline="middle">
+            Goal {goal}
+          </text>
+        </>
+      )}
       <polyline className="rating-line" points={linePoints} />
       <circle className="rating-latest-dot" cx={latestX} cy={latestY} r={4} />
       <text className="rating-latest-text" x={latestX + 8} y={latestY} dominantBaseline="middle">

@@ -46,8 +46,8 @@ export default function GamesPage() {
         title="Games"
         subtitle={
           <>
-            Your 10-minute games as <strong>{profile.chesscomUsername}</strong> ·{' '}
-            <Link to="/setup">Change account</Link>
+            Your {describeTimeClasses(profile.timeClasses)}games as <strong>{profile.chesscomUsername}</strong> ·{' '}
+            <Link to="/setup">Account and settings</Link>
           </>
         }
       />
@@ -400,4 +400,15 @@ function RetryButton({ gameId }: { gameId: number }) {
       {analyzeGame.isError && <span className="row-error">{analyzeGame.error.message}</span>}
     </>
   )
+}
+
+// ["blitz", "rapid"] gives "blitz and rapid " (with a space before "games"); all four give "".
+function describeTimeClasses(timeClasses: string[]): string {
+  if (timeClasses.length === 4) {
+    return ''
+  }
+  if (timeClasses.length === 1) {
+    return `${timeClasses[0]} `
+  }
+  return `${timeClasses.slice(0, -1).join(', ')} and ${timeClasses.at(-1)} `
 }

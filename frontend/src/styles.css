@@ -487,6 +487,38 @@ svg:focus-visible {
   margin-top: 12px;
 }
 
+.form-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.form-choices legend {
+  width: 100%;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.form .form-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 400;
+  font-size: 1rem;
+}
+
+.form .form-choice input {
+  min-height: auto;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
 /* Games page */
 
 .action-panel {
