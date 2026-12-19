@@ -1,7 +1,12 @@
 package app.deepmove.practice;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -9,6 +14,7 @@ import org.springframework.stereotype.Repository;
 
 import app.deepmove.classification.ClassifierSettings;
 import app.deepmove.weaknesses.MotifDetector;
+import app.deepmove.weaknesses.PlyKey;
 
 // Practice positions: the player's own moves labelled mistake or blunder in a game's current analysis
 // (the game's analysis config and the current classifier version, as in SummaryRepository).
@@ -38,9 +44,10 @@ public class PracticeRepository {
         this.classifierVersion = classifierSettings.version();
     }
 
-    // Most recently played games first; within a game, in ply order. `motif` (or null for all)
-    // keeps only the moves with that tactical motif. The motifs themselves are added by the service.
-    public List<PracticePosition> findPositions(int limit, String motif) {
+    // All positions, most recently played games first; within a game, in ply order. `motif` (or null
+    // for all) keeps only the moves with that tactical motif. The motifs and the review schedule are
+    // added by the service, which also sorts by the schedule and cuts the list.
+    List<PracticePosition> findPositions(String motif) {
         String motifFilter = motif == null ? "" : """
                   AND EXISTS (
                       SELECT 1 FROM move_motifs mm
@@ -49,8 +56,8 @@ public class PracticeRepository {
                         AND mm.motif = ?)
                 """;
         Object[] arguments = motif == null
-                ? new Object[] {classifierVersion, limit}
-                : new Object[] {classifierVersion, MotifDetector.VERSION, motif, limit};
+                ? new Object[] {classifierVersion}
+                : new Object[] {classifierVersion, MotifDetector.VERSION, motif};
         return jdbcTemplate.query("""
                 SELECT g.id AS game_id, ma.ply, m.fen_before, g.player_color, m.san, ma.label, ma.win_loss,
                        before_eval.pv_san, g.played_at,
@@ -58,7 +65,6 @@ public class PracticeRepository {
                            AS opponent_username
                 """ + PRACTICE_MOVES + motifFilter + """
                 ORDER BY g.played_at DESC, g.id DESC, ma.ply
-                LIMIT ?
                 """,
                 (resultSet, rowNumber) -> new PracticePosition(
                         resultSet.getLong("game_id"),
@@ -71,7 +77,9 @@ public class PracticeRepository {
                         firstMove(resultSet.getString("pv_san")),
                         resultSet.getObject("played_at", OffsetDateTime.class).toInstant(),
                         resultSet.getString("opponent_username"),
-                        List.of()),
+                        List.of(),
+                        PracticeSchedule.NEW,
+                        null),
                 arguments);
     }
 
@@ -90,6 +98,23 @@ public class PracticeRepository {
                         resultSet.getString("pv_san")),
                 classifierVersion, gameId, ply);
         return targets.stream().findFirst();
+    }
+
+    // Every stored try, oldest first, with the local day it was made on.
+    Map<PlyKey, List<PracticeSchedule.Attempt>> findAttempts(ZoneId zone) {
+        Map<PlyKey, List<PracticeSchedule.Attempt>> attempts = new HashMap<>();
+        jdbcTemplate.query("""
+                SELECT game_id, ply, result, (created_at AT TIME ZONE ?)::date AS day
+                FROM practice_attempts
+                ORDER BY created_at, id
+                """,
+                resultSet -> {
+                    PlyKey key = new PlyKey(resultSet.getLong("game_id"), resultSet.getInt("ply"));
+                    attempts.computeIfAbsent(key, ignored -> new ArrayList<>()).add(new PracticeSchedule.Attempt(
+                            resultSet.getObject("day", LocalDate.class), resultSet.getString("result")));
+                },
+                zone.getId());
+        return attempts;
     }
 
     void saveAttempt(long gameId, int ply, String uci, String result) {

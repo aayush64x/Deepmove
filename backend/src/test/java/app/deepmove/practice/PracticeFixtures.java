@@ -13,16 +13,16 @@ import io.github.wolfraam.chessgame.notation.NotationType;
 // Writes games, moves and analysis straight into the tables for the practice tests.
 // Moves are given in SAN; the real FENs and UCI moves are worked out with the chess library,
 // because the check endpoint replays the try on the stored position.
-class PracticeFixtures {
+public class PracticeFixtures {
 
-    static final int CURRENT_CLASSIFIER_VERSION = 1;   // deepmove.classifier.version in application.yml
+    public static final int CURRENT_CLASSIFIER_VERSION = 1;   // deepmove.classifier.version in application.yml
     private static final Instant DAY_ONE = Instant.parse("2026-11-01T19:00:00Z");
 
     private final JdbcTemplate jdbcTemplate;
     private final long userId;
     private final long configId;
 
-    PracticeFixtures(JdbcTemplate jdbcTemplate, long userId, long configId) {
+    public PracticeFixtures(JdbcTemplate jdbcTemplate, long userId, long configId) {
         this.jdbcTemplate = jdbcTemplate;
         this.userId = userId;
         this.configId = configId;
@@ -30,7 +30,7 @@ class PracticeFixtures {
 
     // Game n is played on day n with the player as White, against "opponent" + n.
     // `analyzed` sets the game's analysis config, like a finished analysis does.
-    long insertGame(int n, boolean analyzed, String... sans) {
+    public long insertGame(int n, boolean analyzed, String... sans) {
         long gameId = jdbcTemplate.queryForObject("""
                 INSERT INTO games (user_id, source, source_game_id, pgn, player_color, white_username,
                                    black_username, player_result, played_at, ply_count, initial_fen)
@@ -61,7 +61,7 @@ class PracticeFixtures {
         return gameId;
     }
 
-    void insertMoveAnalysis(long gameId, int ply, int classifierVersion, double winBefore, double winLoss,
+    public void insertMoveAnalysis(long gameId, int ply, int classifierVersion, double winBefore, double winLoss,
             String label) {
         jdbcTemplate.update("""
                 INSERT INTO move_analyses (game_id, ply, config_id, classifier_version,
@@ -71,7 +71,7 @@ class PracticeFixtures {
     }
 
     // The engine's verdict on position `ply` (the position after ply moves).
-    void insertPositionEval(long gameId, int ply, String bestUci, String pvSan) {
+    public void insertPositionEval(long gameId, int ply, String bestUci, String pvSan) {
         jdbcTemplate.update("""
                 INSERT INTO position_evals (game_id, ply, config_id, cp, depth_reached, best_uci, pv_san)
                 VALUES (?, ?, ?, 20, 18, ?, ?)
