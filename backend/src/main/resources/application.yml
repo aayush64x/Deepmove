@@ -13,11 +13,10 @@ deepmove:
   chesscom:
     base-url: https://api.chess.com/pub
     # Chess.com asks API clients to identify themselves with a descriptive User-Agent.
-    user-agent: Deepmove personal chess trainer
+    user-agent: Deepmove chess trainer
   import:
-    # Only these games are imported: standard chess with a 10 minute clock and no increment.
+    # Only standard chess is imported. Which time classes are imported is each player's setting.
     rules: chess
-    time-control: "600"
     # Queue every game added by a sync for analysis right away (skipped when Stockfish is missing).
     auto-analyze: true
   # Stockfish (docs/contracts/slice-2.md). Without Stockfish the app still runs; analysis answers 503.
@@ -36,7 +35,5 @@ deepmove:
     mistake: 10
     blunder: 20
     decided: 97
-  insights:
-    time-zone: America/Chicago # time of day on the Insights page is counted in this zone
   analysis:
     worker-enabled: true       # the tests turn this off (see pom.xml)

@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import app.deepmove.classification.ClassifierSettings;
+import app.deepmove.player.PlayerRepository;
 import app.deepmove.weaknesses.MotifDetector;
 import app.deepmove.weaknesses.PlyKey;
 
@@ -37,14 +38,17 @@ public class PracticeRepository {
             """;
 
     private final JdbcTemplate jdbcTemplate;
+    private final PlayerRepository playerRepository;
     private final int classifierVersion;
 
-    public PracticeRepository(JdbcTemplate jdbcTemplate, ClassifierSettings classifierSettings) {
+    public PracticeRepository(JdbcTemplate jdbcTemplate, ClassifierSettings classifierSettings,
+            PlayerRepository playerRepository) {
         this.jdbcTemplate = jdbcTemplate;
+        this.playerRepository = playerRepository;
         this.classifierVersion = classifierSettings.version();
     }
 
-    // All positions, most recently played games first; within a game, in ply order. `motif` (or null
+    // All of the current player's positions, most recently played games first; within a game, in ply order. `motif` (or null
     // for all) keeps only the moves with that tactical motif. The motifs and the review schedule are
     // added by the service, which also sorts by the schedule and cuts the list.
     List<PracticePosition> findPositions(String motif) {
@@ -55,15 +59,18 @@ public class PracticeRepository {
                         AND mm.classifier_version = ma.classifier_version AND mm.detector_version = ?
                         AND mm.motif = ?)
                 """;
+        Long userId = playerRepository.findUserId();
         Object[] arguments = motif == null
-                ? new Object[] {classifierVersion}
-                : new Object[] {classifierVersion, MotifDetector.VERSION, motif};
+                ? new Object[] {classifierVersion, userId}
+                : new Object[] {classifierVersion, userId, MotifDetector.VERSION, motif};
         return jdbcTemplate.query("""
                 SELECT g.id AS game_id, ma.ply, m.fen_before, g.player_color, m.san, ma.label, ma.win_loss,
                        before_eval.pv_san, g.played_at,
                        CASE WHEN g.player_color = 'white' THEN g.black_username ELSE g.white_username END
                            AS opponent_username
-                """ + PRACTICE_MOVES + motifFilter + """
+                """ + PRACTICE_MOVES + """
+                  AND g.user_id = ?
+                """ + motifFilter + """
                 ORDER BY g.played_at DESC, g.id DESC, ma.ply
                 """,
                 (resultSet, rowNumber) -> new PracticePosition(

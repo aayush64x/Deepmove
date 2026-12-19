@@ -79,6 +79,24 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.games[1].resultReason").value("checkmated"));
     }
 
+    // Only the current player's games are listed: the player picked last on the setup page.
+    @Test
+    void listShowsOnlyTheCurrentPlayersGames() throws Exception {
+        jdbcTemplate.update("""
+                INSERT INTO users (chesscom_username, selected_at) VALUES ('OtherPlayer', now() + interval '1 minute')
+                """);
+        mockMvc.perform(get("/api/games"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalGames").value(0))
+                .andExpect(jsonPath("$.games", hasSize(0)));
+
+        jdbcTemplate.update("""
+                UPDATE users SET selected_at = now() + interval '2 minutes' WHERE chesscom_username = 'DeepmoveTester'
+                """);
+        mockMvc.perform(get("/api/games"))
+                .andExpect(jsonPath("$.totalGames").value(2));
+    }
+
     @Test
     void listIsPaged() throws Exception {
         mockMvc.perform(get("/api/games").param("page", "1").param("size", "1"))

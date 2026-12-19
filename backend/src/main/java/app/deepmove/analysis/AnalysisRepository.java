@@ -12,15 +12,18 @@ import org.springframework.transaction.annotation.Transactional;
 import app.deepmove.classification.ClassifierPly;
 import app.deepmove.classification.MoveClassification;
 import app.deepmove.engine.Eval;
+import app.deepmove.player.PlayerRepository;
 
 // Reads and writes `position_evals` and `move_analyses` (ply numbering: see V4__analysis.sql).
 @Repository
 public class AnalysisRepository {
 
     private final JdbcTemplate jdbcTemplate;
+    private final PlayerRepository playerRepository;
 
-    public AnalysisRepository(JdbcTemplate jdbcTemplate) {
+    public AnalysisRepository(JdbcTemplate jdbcTemplate, PlayerRepository playerRepository) {
         this.jdbcTemplate = jdbcTemplate;
+        this.playerRepository = playerRepository;
     }
 
     public GameToAnalyze loadGame(long gameId) {
@@ -144,15 +147,19 @@ public class AnalysisRepository {
         return count != null && count > 0;
     }
 
+    // The current player's games that still need an analysis.
     public List<Long> findGamesToQueue() {
-        return jdbcTemplate.queryForList(
-                "SELECT id FROM games WHERE analysis_status IN ('not_analyzed', 'failed') ORDER BY played_at DESC, id",
-                Long.class);
+        return jdbcTemplate.queryForList("""
+                SELECT id FROM games
+                WHERE user_id = ? AND analysis_status IN ('not_analyzed', 'failed')
+                ORDER BY played_at DESC, id
+                """, Long.class, playerRepository.findUserId());
     }
 
     public long countFailedGames() {
         Long count = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM games WHERE analysis_status = 'failed'", Long.class);
+                "SELECT count(*) FROM games WHERE user_id = ? AND analysis_status = 'failed'", Long.class,
+                playerRepository.findUserId());
         return count == null ? 0 : count;
     }
 }

@@ -3,25 +3,27 @@ package app.deepmove.time;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-// The player's own calendar: "today" and day boundaries for practice reviews, the Today plan and
-// the streak (docs/contracts/training.md). Same zone as the Insights page.
+import app.deepmove.player.PlayerRepository;
+
+// The current player's own calendar: "today" and day boundaries for practice reviews, the Today plan
+// and the streak (docs/contracts/training.md), and time of day on the Insights page.
+// The zone is the player's setting (docs/contracts/players.md), read on every call.
 @Component
 public class LocalDays {
 
-    private final ZoneId zone;
+    private final PlayerRepository playerRepository;
 
-    public LocalDays(@Value("${deepmove.insights.time-zone:America/Chicago}") String timeZone) {
-        this.zone = ZoneId.of(timeZone);
+    public LocalDays(PlayerRepository playerRepository) {
+        this.playerRepository = playerRepository;
     }
 
     public ZoneId zone() {
-        return zone;
+        return ZoneId.of(playerRepository.findProfile().timeZone());
     }
 
     public LocalDate today() {
-        return LocalDate.now(zone);
+        return LocalDate.now(zone());
     }
 }

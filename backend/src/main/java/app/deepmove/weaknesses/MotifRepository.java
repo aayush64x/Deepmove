@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import app.deepmove.classification.ClassifierSettings;
 import app.deepmove.engine.Eval;
+import app.deepmove.player.PlayerRepository;
 
 // Reads and writes `move_motifs` and `motif_scans`. "Current" findings are those of a game's current
 // analysis (its analysis config), the current classifier version and the current detector version.
@@ -30,14 +31,17 @@ public class MotifRepository {
             """;
 
     private final JdbcTemplate jdbcTemplate;
+    private final PlayerRepository playerRepository;
     private final int classifierVersion;
 
-    public MotifRepository(JdbcTemplate jdbcTemplate, ClassifierSettings classifierSettings) {
+    public MotifRepository(JdbcTemplate jdbcTemplate, ClassifierSettings classifierSettings,
+            PlayerRepository playerRepository) {
         this.jdbcTemplate = jdbcTemplate;
+        this.playerRepository = playerRepository;
         this.classifierVersion = classifierSettings.version();
     }
 
-    // [game id, analysis config id] of every analyzed game; with `onlyUnscanned`, only those not yet
+    // [game id, analysis config id] of every analyzed game of every player; with `onlyUnscanned`, only those not yet
     // scanned with the current classifier and detector versions.
     List<long[]> findGamesToScan(boolean onlyUnscanned) {
         String unscanned = !onlyUnscanned ? "" : """
@@ -137,13 +141,15 @@ public class MotifRepository {
         return motifs;
     }
 
+    // The current player's analyzed games.
     long countAnalyzedGames() {
         Long count = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM games WHERE analysis_config_id IS NOT NULL", Long.class);
+                "SELECT count(*) FROM games WHERE user_id = ? AND analysis_config_id IS NOT NULL", Long.class,
+                playerRepository.findUserId());
         return count == null ? 0 : count;
     }
 
-    // Analyzed games scanned with the current versions, most recently played first.
+    // The current player's analyzed games scanned with the current versions, most recently played first.
     List<ScannedGame> findScannedGames() {
         return jdbcTemplate.query("""
                 SELECT g.id, g.played_at
@@ -151,15 +157,16 @@ public class MotifRepository {
                 JOIN motif_scans s
                      ON s.game_id = g.id AND s.config_id = g.analysis_config_id
                     AND s.classifier_version = ? AND s.detector_version = ?
+                WHERE g.user_id = ?
                 ORDER BY g.played_at DESC, g.id DESC
                 """,
                 (resultSet, rowNumber) -> new ScannedGame(
                         resultSet.getLong("id"),
                         resultSet.getObject("played_at", OffsetDateTime.class).toInstant()),
-                classifierVersion, MotifDetector.VERSION);
+                classifierVersion, MotifDetector.VERSION, playerRepository.findUserId());
     }
 
-    // Every current finding with its move, newest game first, then by ply.
+    // Every current finding in the current player's games, newest game first, then by ply.
     List<ProfileFinding> findProfileFindings() {
         return jdbcTemplate.query("""
                 SELECT mm.game_id, mm.ply, mm.motif, mm.confidence, mm.detail, m.san, m.color,
@@ -172,7 +179,7 @@ public class MotifRepository {
                 JOIN move_analyses ma
                      ON ma.game_id = mm.game_id AND ma.ply = mm.ply AND ma.config_id = mm.config_id
                     AND ma.classifier_version = mm.classifier_version
-                WHERE mm.classifier_version = ? AND mm.detector_version = ?
+                WHERE mm.classifier_version = ? AND mm.detector_version = ? AND g.user_id = ?
                 ORDER BY g.played_at DESC, g.id DESC, mm.ply
                 """,
                 (resultSet, rowNumber) -> new ProfileFinding(
@@ -187,7 +194,7 @@ public class MotifRepository {
                         resultSet.getDouble("win_loss"),
                         resultSet.getObject("played_at", OffsetDateTime.class).toInstant(),
                         resultSet.getString("opponent_username")),
-                classifierVersion, MotifDetector.VERSION);
+                classifierVersion, MotifDetector.VERSION, playerRepository.findUserId());
     }
 
     // "e2e4 e7e5" -> [e2e4, e7e5]. Null or blank gives an empty list.

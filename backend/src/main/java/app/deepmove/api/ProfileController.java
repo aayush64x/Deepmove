@@ -26,6 +26,6 @@ public class ProfileController {
 
     @PutMapping("/profile")
     public PlayerProfile saveProfile(@RequestBody ProfileRequest request) {
-        return playerService.saveUsername(request.chesscomUsername());
+        return playerService.saveProfile(request);
     }
 }

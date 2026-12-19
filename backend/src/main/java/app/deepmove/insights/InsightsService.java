@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import app.deepmove.insights.InsightsResponse.ColorInsight;
@@ -17,6 +16,7 @@ import app.deepmove.insights.InsightsResponse.PhaseInsight;
 import app.deepmove.insights.InsightsResponse.ReasonCount;
 import app.deepmove.insights.InsightsResponse.ResultReasons;
 import app.deepmove.insights.InsightsResponse.TimeOfDayInsight;
+import app.deepmove.time.LocalDays;
 
 // Builds GET /api/insights (docs/contracts/insights.md). Loads the games and the player's analyzed
 // moves once and groups them here: a personal game collection is small.
@@ -28,16 +28,15 @@ public class InsightsService {
     static final int MIN_GAMES_PER_OPENING = 2;
 
     private final InsightsRepository insightsRepository;
-    private final ZoneId timeZone;
+    private final LocalDays localDays;
 
-    public InsightsService(
-            InsightsRepository insightsRepository,
-            @Value("${deepmove.insights.time-zone:America/Chicago}") String timeZone) {
+    public InsightsService(InsightsRepository insightsRepository, LocalDays localDays) {
         this.insightsRepository = insightsRepository;
-        this.timeZone = ZoneId.of(timeZone);
+        this.localDays = localDays;
     }
 
     public InsightsResponse getInsights() {
+        ZoneId timeZone = localDays.zone();
         List<InsightsGame> games = insightsRepository.findGames();
         int gamesAnalyzed = (int) games.stream().filter(InsightsGame::analyzed).count();
 
@@ -48,7 +47,7 @@ public class InsightsService {
                 byColor(games),
                 byOpening(games),
                 byPhase(insightsRepository.findPlayerMoves()),
-                byTimeOfDay(games),
+                byTimeOfDay(games, timeZone),
                 byResultReason(games));
     }
 
@@ -118,7 +117,7 @@ public class InsightsService {
         return rows;
     }
 
-    private List<TimeOfDayInsight> byTimeOfDay(List<InsightsGame> games) {
+    private List<TimeOfDayInsight> byTimeOfDay(List<InsightsGame> games, ZoneId timeZone) {
         Map<String, GameTally> tallies = new LinkedHashMap<>();
         for (String period : List.of("morning", "afternoon", "evening", "night")) {
             tallies.put(period, new GameTally());

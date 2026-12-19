@@ -38,7 +38,6 @@ public class SyncService {
     private final SyncStateRepository syncStateRepository;
     private final AnalysisService analysisService;
     private final String wantedRules;
-    private final String wantedTimeControl;
     private final boolean autoAnalyze;
 
     // A single thread means imports can never overlap, even if the running check below had a bug.
@@ -52,7 +51,6 @@ public class SyncService {
             SyncStateRepository syncStateRepository,
             AnalysisService analysisService,
             @Value("${deepmove.import.rules}") String wantedRules,
-            @Value("${deepmove.import.time-control}") String wantedTimeControl,
             @Value("${deepmove.import.auto-analyze}") boolean autoAnalyze) {
         this.chessComClient = chessComClient;
         this.gameImporter = gameImporter;
@@ -60,7 +58,6 @@ public class SyncService {
         this.syncStateRepository = syncStateRepository;
         this.analysisService = analysisService;
         this.wantedRules = wantedRules;
-        this.wantedTimeControl = wantedTimeControl;
         this.autoAnalyze = autoAnalyze;
     }
 
@@ -84,8 +81,7 @@ public class SyncService {
 
         SyncStatus started = SyncStatus.started(Instant.now());
         status.set(started);
-        String username = profile.chesscomUsername();
-        executor.submit(() -> runImport(userId, username, mode));
+        executor.submit(() -> runImport(userId, profile, mode));
         return started;
     }
 
@@ -96,15 +92,15 @@ public class SyncService {
 
     // Runs on the background thread. Every outcome ends with running = false,
     // so a failed import never blocks the next one.
-    private void runImport(long userId, String username, SyncMode mode) {
+    private void runImport(long userId, PlayerProfile profile, SyncMode mode) {
         // Filled in as games are added, so even a failed import queues what it did add.
         List<Long> addedGameIds = new ArrayList<>();
         String error = null;
         try {
             if (mode == SyncMode.INCREMENTAL) {
-                importNewGames(userId, username, addedGameIds);
+                importNewGames(userId, profile, addedGameIds);
             } else {
-                importLatestGames(userId, username, addedGameIds);
+                importLatestGames(userId, profile, addedGameIds);
             }
             playerRepository.markSynced(userId);
             log.info("Import finished: {} added, {} skipped",
@@ -124,7 +120,8 @@ public class SyncService {
 
     // "latest20": walks the monthly archives from the newest month back, and each month from its
     // newest game back, until 20 matching games were seen.
-    private void importLatestGames(long userId, String username, List<Long> addedGameIds) {
+    private void importLatestGames(long userId, PlayerProfile profile, List<Long> addedGameIds) {
+        String username = profile.chesscomUsername();
         int matchingGamesSeen = 0;
 
         List<String> archiveUrls = chessComClient.getArchiveUrls(username);
@@ -136,7 +133,7 @@ public class SyncService {
 
             for (int gameIndex = games.size() - 1; gameIndex >= 0; gameIndex--) {
                 ChessComGame game = games.get(gameIndex);
-                if (!isWantedGame(game)) {
+                if (!isWantedGame(game, profile)) {
                     continue;
                 }
                 importAndCount(userId, username, game, addedGameIds);
@@ -157,14 +154,15 @@ public class SyncService {
     // "incremental": fetches only the newest month we fetched before and any newer months, each one
     // only if Chess.com says it changed, and imports every matching game in them (no limit).
     // Older months cannot get new games, so they are never fetched again.
-    private void importNewGames(long userId, String username, List<Long> addedGameIds) {
+    private void importNewGames(long userId, PlayerProfile profile, List<Long> addedGameIds) {
+        String username = profile.chesscomUsername();
         List<String> archiveUrls = chessComClient.getArchiveUrls(username);
         Map<String, SyncState> statesByUrl = syncStateRepository.findByArchiveUrl(userId);
 
         int newestFetchedIndex = findNewestFetchedArchive(archiveUrls, statesByUrl);
         if (newestFetchedIndex < 0) {
             // Nothing fetched yet, so we do not know where to start: begin like "latest20".
-            importLatestGames(userId, username, addedGameIds);
+            importLatestGames(userId, profile, addedGameIds);
             return;
         }
 
@@ -181,7 +179,7 @@ public class SyncService {
             }
 
             for (ChessComGame game : month.games()) {
-                if (isWantedGame(game)) {
+                if (isWantedGame(game, profile)) {
                     importAndCount(userId, username, game, addedGameIds);
                 }
             }
@@ -231,8 +229,8 @@ public class SyncService {
         }
     }
 
-    // Only the configured kind of game is imported (standard chess, 10 minutes, in this slice).
-    private boolean isWantedGame(ChessComGame game) {
-        return wantedRules.equals(game.rules()) && wantedTimeControl.equals(game.timeControl());
+    // Only standard chess in one of the player's time classes (docs/contracts/players.md).
+    private boolean isWantedGame(ChessComGame game, PlayerProfile profile) {
+        return wantedRules.equals(game.rules()) && profile.timeClasses().contains(game.timeClass());
     }
 }

@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // The review schedule and the Today plan on data written straight into the tables.
-// Days are counted in America/Chicago (application.yml), so the tries are stored at noon there.
+// Days are counted in the player's time zone (America/Chicago here), so the tries are stored at noon there.
 //
 // All games have the player as White; three practice positions:
 //   game 1 (Nov 1): ply 3 Bc4 "mistake", missed yesterday         -> due today
@@ -69,7 +69,7 @@ class TrainingControllerTest {
         jdbcTemplate.update("DELETE FROM drill_sessions");
         jdbcTemplate.update("DELETE FROM games");
         jdbcTemplate.update("DELETE FROM users");
-        jdbcTemplate.update("INSERT INTO users (chesscom_username) VALUES ('DeepmoveTester')");
+        jdbcTemplate.update("INSERT INTO users (chesscom_username, time_zone) VALUES ('DeepmoveTester', 'America/Chicago')");
         long userId = jdbcTemplate.queryForObject("SELECT id FROM users", Long.class);
         long configId = configRepository.findOrCreate("Training test engine",
                 new EngineSettings("stockfish", 18, 10000, 1, 128, 2));
@@ -214,8 +214,8 @@ class TrainingControllerTest {
 
     private void insertDrillSession(String drillId, String result, LocalDate day) {
         jdbcTemplate.update("""
-                INSERT INTO drill_sessions (drill_id, result, end_reason, started_at, finished_at)
-                VALUES (?, ?, 'checkmate', ?, ?)
+                INSERT INTO drill_sessions (user_id, drill_id, result, end_reason, started_at, finished_at)
+                VALUES ((SELECT id FROM users), ?, ?, 'checkmate', ?, ?)
                 """, drillId, result, noon(day), noon(day));
     }
 

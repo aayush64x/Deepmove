@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // GET /api/insights on a small dataset written straight into the tables.
 //
-// Game  color  result  reason      opening          played (America/Chicago)  analyzed
+// Game  color  result  reason      opening          played (player's zone, America/Chicago)  analyzed
 //  1    white  win     checkmated  Caro Kann        Tue 09:00 morning          yes, with a blunder
 //  2    white  loss    resigned    Caro Kann        Tue 14:00 afternoon        yes
 //  3    black  loss    timeout     London           Tue 19:00 evening          yes
@@ -66,7 +66,7 @@ class InsightsControllerTest {
     void emptyTables() {
         jdbcTemplate.update("DELETE FROM games");
         jdbcTemplate.update("DELETE FROM users");
-        jdbcTemplate.update("INSERT INTO users (chesscom_username) VALUES ('DeepmoveTester')");
+        jdbcTemplate.update("INSERT INTO users (chesscom_username, time_zone) VALUES ('DeepmoveTester', 'America/Chicago')");
         userId = jdbcTemplate.queryForObject("SELECT id FROM users", Long.class);
         configId = configRepository.findOrCreate("Insights test engine",
                 new EngineSettings("stockfish", 18, 10000, 1, 128, 2));

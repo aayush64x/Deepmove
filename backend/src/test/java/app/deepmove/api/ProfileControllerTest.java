@@ -68,17 +68,69 @@ class ProfileControllerTest {
     }
 
     @Test
-    void savingTwiceKeepsASingleRow() throws Exception {
+    void getBeforeAnySaveReturnsTheDefaultSettings() throws Exception {
+        mockMvc.perform(get("/api/profile"))
+                .andExpect(jsonPath("$.timeClasses[0]").value("rapid"))
+                .andExpect(jsonPath("$.ratingGoal").value(nullValue()))
+                .andExpect(jsonPath("$.timeZone").value("UTC"));
+    }
+
+    @Test
+    void saveStoresTheSettings() throws Exception {
+        when(chessComClient.findPlayer("hikaru")).thenReturn(Optional.of(new ChessComPlayer("Hikaru")));
+
+        mockMvc.perform(putProfile("""
+                {"chesscomUsername": "hikaru", "timeClasses": ["rapid", "blitz", "blitz"],
+                 "ratingGoal": 1200, "timeZone": "Europe/Paris"}
+                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.timeClasses.length()").value(2))
+                .andExpect(jsonPath("$.timeClasses[0]").value("blitz"))
+                .andExpect(jsonPath("$.timeClasses[1]").value("rapid"))
+                .andExpect(jsonPath("$.ratingGoal").value(1200))
+                .andExpect(jsonPath("$.timeZone").value("Europe/Paris"));
+    }
+
+    @Test
+    void anUnknownTimeZoneFallsBackToUtc() throws Exception {
+        when(chessComClient.findPlayer("hikaru")).thenReturn(Optional.of(new ChessComPlayer("Hikaru")));
+
+        mockMvc.perform(putProfile("{\"chesscomUsername\": \"hikaru\", \"timeZone\": \"Mars/Base\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.timeZone").value("UTC"));
+    }
+
+    @Test
+    void badSettingsAreRejected() throws Exception {
+        mockMvc.perform(putProfile("{\"chesscomUsername\": \"hikaru\", \"timeClasses\": [\"chess960\"]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("invalid_time_classes"));
+        mockMvc.perform(putProfile("{\"chesscomUsername\": \"hikaru\", \"timeClasses\": []}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("invalid_time_classes"));
+        mockMvc.perform(putProfile("{\"chesscomUsername\": \"hikaru\", \"ratingGoal\": 5000}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("invalid_rating_goal"));
+        verifyNoInteractions(chessComClient);
+    }
+
+    // Each username is its own player: switching keeps the old player's row (and games), and
+    // switching back picks that row again instead of adding a new one.
+    @Test
+    void switchingUsernameKeepsEachPlayer() throws Exception {
         when(chessComClient.findPlayer("hikaru")).thenReturn(Optional.of(new ChessComPlayer("Hikaru")));
         when(chessComClient.findPlayer("magnuscarlsen")).thenReturn(Optional.of(new ChessComPlayer("MagnusCarlsen")));
 
         mockMvc.perform(putUsername("hikaru")).andExpect(status().isOk());
         mockMvc.perform(putUsername("magnuscarlsen")).andExpect(status().isOk());
-
-        Integer rowCount = jdbcTemplate.queryForObject("SELECT count(*) FROM users", Integer.class);
-        assertThat(rowCount).isEqualTo(1);
         mockMvc.perform(get("/api/profile"))
                 .andExpect(jsonPath("$.chesscomUsername").value("MagnusCarlsen"));
+
+        mockMvc.perform(putUsername("hikaru")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/profile"))
+                .andExpect(jsonPath("$.chesscomUsername").value("Hikaru"));
+        Integer rowCount = jdbcTemplate.queryForObject("SELECT count(*) FROM users", Integer.class);
+        assertThat(rowCount).isEqualTo(2);
     }
 
     @Test
@@ -113,7 +165,10 @@ class ProfileControllerTest {
     }
 
     private static RequestBuilder putUsername(String username) {
-        String json = "{\"chesscomUsername\": \"" + username + "\"}";
+        return putProfile("{\"chesscomUsername\": \"" + username + "\"}");
+    }
+
+    private static RequestBuilder putProfile(String json) {
         return put("/api/profile").contentType(MediaType.APPLICATION_JSON).content(json);
     }
 }

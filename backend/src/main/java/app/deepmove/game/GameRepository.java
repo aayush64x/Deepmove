@@ -17,12 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
 import app.deepmove.classification.ClassifierSettings;
 import app.deepmove.engine.Eval;
 import app.deepmove.pgn.ParsedPly;
+import app.deepmove.player.PlayerRepository;
 import app.deepmove.weaknesses.MotifRepository;
 import app.deepmove.weaknesses.MoveMotif;
 import app.deepmove.weaknesses.PlyKey;
 
 // Reads and writes the `games` and `moves` tables.
-// The app has a single player, so the list shows every game in the table.
+// Reads return only the current player's games (docs/contracts/players.md).
 @Repository
 public class GameRepository {
 
@@ -72,12 +73,14 @@ public class GameRepository {
 
     private final JdbcTemplate jdbcTemplate;
     private final MotifRepository motifRepository;
+    private final PlayerRepository playerRepository;
     private final int classifierVersion;
 
     public GameRepository(JdbcTemplate jdbcTemplate, ClassifierSettings classifierSettings,
-            MotifRepository motifRepository) {
+            MotifRepository motifRepository, PlayerRepository playerRepository) {
         this.jdbcTemplate = jdbcTemplate;
         this.motifRepository = motifRepository;
+        this.playerRepository = playerRepository;
         // Labels are read for the current classifier version only (see POST /api/analysis/reclassify).
         this.classifierVersion = classifierSettings.version();
     }
@@ -93,7 +96,7 @@ public class GameRepository {
                     player_result, result_reason, time_class, time_control, rated,
                     eco, opening_name, opening_family, played_at, ply_count, initial_fen)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT (source, source_game_id) DO NOTHING
+                ON CONFLICT (user_id, source, source_game_id) DO NOTHING
                 RETURNING id
                 """,
                 Long.class,
@@ -144,9 +147,11 @@ public class GameRepository {
                 arguments.toArray());
     }
 
-    // " WHERE ..." for the filters that are set (or ""), adding their values to `arguments`.
-    private static String whereClause(GameFilter filter, List<Object> arguments) {
+    // " WHERE ..." for the current player and the filters that are set, adding their values to `arguments`.
+    private String whereClause(GameFilter filter, List<Object> arguments) {
         List<String> conditions = new ArrayList<>();
+        conditions.add("g.user_id = ?");
+        arguments.add(playerRepository.findUserId());
         if (filter.color() != null) {
             conditions.add("g.player_color = ?");
             arguments.add(filter.color());
@@ -163,14 +168,14 @@ public class GameRepository {
             arguments.add(filter.moves().size());
             arguments.add(String.join(",", filter.moves()));
         }
-        return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
+        return " WHERE " + String.join(" AND ", conditions);
     }
 
     public Optional<GameDetail> findDetail(long gameId) {
         List<GameSummary> summaries = jdbcTemplate.query(
-                SUMMARY_SELECT + " WHERE g.id = ?",
+                SUMMARY_SELECT + " WHERE g.id = ? AND g.user_id = ?",
                 (resultSet, rowNumber) -> mapSummary(resultSet),
-                classifierVersion, gameId);
+                classifierVersion, gameId, playerRepository.findUserId());
         if (summaries.isEmpty()) {
             return Optional.empty();
         }

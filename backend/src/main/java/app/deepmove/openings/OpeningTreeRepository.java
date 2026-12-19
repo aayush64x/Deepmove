@@ -12,8 +12,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import app.deepmove.classification.ClassifierSettings;
+import app.deepmove.player.PlayerRepository;
 
-// The games behind GET /api/openings/tree. The app has a single player, so every game counts.
+// The games behind GET /api/openings/tree. Only the current player's games count.
 @Repository
 public class OpeningTreeRepository {
 
@@ -21,10 +22,13 @@ public class OpeningTreeRepository {
     static final int MAX_PLIES = 20;
 
     private final JdbcTemplate jdbcTemplate;
+    private final PlayerRepository playerRepository;
     private final int classifierVersion;
 
-    public OpeningTreeRepository(JdbcTemplate jdbcTemplate, ClassifierSettings classifierSettings) {
+    public OpeningTreeRepository(JdbcTemplate jdbcTemplate, ClassifierSettings classifierSettings,
+            PlayerRepository playerRepository) {
         this.jdbcTemplate = jdbcTemplate;
+        this.playerRepository = playerRepository;
         this.classifierVersion = classifierSettings.version();
     }
 
@@ -45,7 +49,7 @@ public class OpeningTreeRepository {
                 LEFT JOIN position_evals before_eval
                        ON before_eval.game_id = m.game_id AND before_eval.ply = m.ply - 1
                       AND before_eval.config_id = g.analysis_config_id
-                WHERE g.player_color = ?
+                WHERE g.user_id = ? AND g.player_color = ?
                 ORDER BY g.id, m.ply
                 """,
                 resultSet -> {
@@ -62,7 +66,7 @@ public class OpeningTreeRepository {
                                 resultSet.getString("best_uci")));
                     }
                 },
-                MAX_PLIES, classifierVersion, color);
+                MAX_PLIES, classifierVersion, playerRepository.findUserId(), color);
 
         List<OpeningGame> games = new ArrayList<>();
         resultByGame.forEach((gameId, result) -> games.add(new OpeningGame(result, pliesByGame.get(gameId))));

@@ -42,9 +42,27 @@ public class SummaryService {
                 computeRates(analyzedGames),
                 computeRates(recentGames),
                 summaryRepository.findBiggestBlunders(BIGGEST_BLUNDERS_LIMIT),
-                summaryRepository.findRatingHistory(),
+                mainTimeClassOnly(summaryRepository.findRatingHistory()),
                 computeProgress(summaryRepository.findGamesOldestFirst(), analyzedGames,
                         summaryRepository.findCountedPracticeTries(localDays.zone())));
+    }
+
+    // Ratings of different time classes do not belong on one line, so the chart shows the time class
+    // the player has the most games in (the newer one on a tie).
+    static List<RatingPoint> mainTimeClassOnly(List<RatingPoint> points) {
+        Map<String, Long> counts = points.stream()
+                .collect(Collectors.groupingBy(point -> String.valueOf(point.timeClass()), Collectors.counting()));
+        String mainTimeClass = null;
+        long mostGames = 0;
+        for (RatingPoint point : points) {
+            long games = counts.get(String.valueOf(point.timeClass()));
+            if (games >= mostGames) {
+                mostGames = games;
+                mainTimeClass = String.valueOf(point.timeClass());
+            }
+        }
+        String wanted = mainTimeClass;
+        return points.stream().filter(point -> String.valueOf(point.timeClass()).equals(wanted)).toList();
     }
 
     // Blocks of 10 games, oldest first. A block's practice tries are the ones made from its first

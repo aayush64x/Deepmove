@@ -63,7 +63,9 @@ class DrillControllerTest {
 
     @BeforeEach
     void setUp() {
-        jdbcTemplate.update("DELETE FROM drill_sessions");
+        // Drill sessions belong to the current player, so there must be one.
+        jdbcTemplate.update("DELETE FROM users");
+        jdbcTemplate.update("INSERT INTO users (chesscom_username) VALUES ('DeepmoveTester')");
         when(enginePool.ensureAvailable()).thenReturn(true);
         when(enginePool.borrow(any(Duration.class))).thenReturn(engine);
     }
@@ -74,7 +76,7 @@ class DrillControllerTest {
         insertFinished("queen-mate", "success");
         insertFinished("rook-mate", "failed");
         // Unfinished sessions do not count.
-        jdbcTemplate.update("INSERT INTO drill_sessions (drill_id) VALUES ('two-rooks')");
+        jdbcTemplate.update("INSERT INTO drill_sessions (user_id, drill_id) VALUES ((SELECT id FROM users), 'two-rooks')");
 
         int drillCount = new DrillCatalog().all().size();
         mockMvc.perform(get("/api/drills"))
@@ -242,8 +244,8 @@ class DrillControllerTest {
 
     private void insertFinished(String drillId, String result) {
         jdbcTemplate.update("""
-                INSERT INTO drill_sessions (drill_id, result, end_reason, finished_at)
-                VALUES (?, ?, 'checkmate', now())
+                INSERT INTO drill_sessions (user_id, drill_id, result, end_reason, finished_at)
+                VALUES ((SELECT id FROM users), ?, ?, 'checkmate', now())
                 """, drillId, result);
     }
 
