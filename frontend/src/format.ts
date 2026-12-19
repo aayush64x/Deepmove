@@ -33,6 +33,13 @@ export function formatShortDate(isoDate: string): string {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
+// A calendar day from the API ("2026-12-22", no time) as "Dec 22". Read as a local date: new Date()
+// would take it as midnight UTC, which is the day before west of Greenwich.
+export function formatDay(day: string): string {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(year, month - 1, date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
 // 598200 -> "9:58"
 export function formatClock(clockMs: number): string {
   const totalSeconds = Math.floor(clockMs / 1000)

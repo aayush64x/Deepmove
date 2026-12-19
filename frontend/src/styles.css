@@ -1942,3 +1942,98 @@ kbd {
   font-size: 0.9rem;
   font-weight: 500;
 }
+
+/* Training: the Today plan, one row per item with a check, the reason and one action. */
+
+.stat-grid.training-stats {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.training-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.training-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.training-row:last-child {
+  border-bottom: none;
+}
+
+.training-check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--surface);
+}
+
+.training-row-done .training-check {
+  border-color: var(--win);
+  background: var(--win);
+}
+
+.training-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.training-title {
+  font-weight: 600;
+}
+
+.training-row-done .training-title {
+  color: var(--muted);
+}
+
+.training-kind {
+  margin-right: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.training-reason {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.review-status {
+  margin-top: 8px;
+}
+
+@media (max-width: 680px) {
+  .stat-grid.training-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pill-due {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+/* Nine nav links fill a laptop-width header: keep the health dot, drop its words. */
+@media (max-width: 1180px) {
+  .header .health-text {
+    display: none;
+  }
+}

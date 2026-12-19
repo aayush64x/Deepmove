@@ -10,6 +10,7 @@ import PuzzlesPage from './pages/PuzzlesPage.tsx'
 import ReviewPage from './pages/ReviewPage.tsx'
 import SetupPage from './pages/SetupPage.tsx'
 import SummaryPage from './pages/SummaryPage.tsx'
+import TrainingPage from './pages/TrainingPage.tsx'
 import WeaknessesPage from './pages/WeaknessesPage.tsx'
 
 export default function App() {
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="/setup" element={<SetupPage />} />
         <Route path="/games/:id" element={<ReviewPage />} />
         <Route path="/summary" element={<SummaryPage />} />
+        <Route path="/training" element={<TrainingPage />} />
         <Route path="/practice" element={<PracticePage />} />
         <Route path="/drills" element={<DrillsPage />} />
         <Route path="/puzzles" element={<PuzzlesPage />} />

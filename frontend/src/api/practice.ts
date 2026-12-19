@@ -17,7 +17,12 @@ export type PracticePosition = {
   playedAt: string
   opponentUsername: string
   motifs: MoveMotif[]
+  // The review schedule (docs/contracts/training.md). dueOn is a local date, null for 'new'.
+  reviewStatus: ReviewStatus
+  dueOn: string | null
 }
+
+export type ReviewStatus = 'due' | 'new' | 'later'
 
 export type PracticeResult = 'best' | 'good' | 'miss'
 

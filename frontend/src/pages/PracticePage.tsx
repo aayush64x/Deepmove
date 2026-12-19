@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import { Chessboard, type PieceDropHandlerArgs, type PieceHandlerArgs } from 'react-chessboard'
 import { ApiError } from '../api/client.ts'
@@ -14,7 +14,7 @@ import type { MotifId } from '../api/weaknesses.ts'
 import MotifTags from '../components/MotifTags.tsx'
 import { Button, EmptyState, ErrorBox, Loading, Notice, PageHeader } from '../components/ui.tsx'
 import { formatLine, labelMarkers } from '../evaluation.ts'
-import { formatDate } from '../format.ts'
+import { formatDate, formatDay } from '../format.ts'
 import { motifIds, motifs } from '../motifs.ts'
 
 const bestMoveArrowColor = 'rgba(0, 130, 200, 0.8)'
@@ -22,7 +22,10 @@ const bestMoveArrowColor = 'rgba(0, 130, 200, 0.8)'
 export default function PracticePage() {
   const [motif, setMotif] = useState<MotifId | null>(null)
   const { data: positions, isPending, isError, error } = usePracticePositions(motif)
-  const [index, setIndex] = useState(0)
+  // null until the player moves on: then the page starts at the position named in the link
+  // (/practice?game=12&ply=23, from the Training page), or at the first one.
+  const [chosenIndex, setIndex] = useState<number | null>(null)
+  const [searchParams] = useSearchParams()
   // Positions finished this visit, and how many of those were found without showing the answer.
   const [done, setDone] = useState(0)
   const [solved, setSolved] = useState(0)
@@ -78,6 +81,7 @@ export default function PracticePage() {
     )
   }
 
+  const index = chosenIndex ?? startIndex(positions, searchParams)
   const actions = (
     <>
       <span className="practice-progress">
@@ -110,7 +114,7 @@ export default function PracticePage() {
   function finish(wasSolved: boolean) {
     setDone((count) => count + 1)
     if (wasSolved) setSolved((count) => count + 1)
-    setIndex((current) => current + 1)
+    setIndex(index + 1)
   }
 
   const position = positions[index]
@@ -244,6 +248,7 @@ function PracticeBoard({ position, number, total, onNext }: BoardProps) {
             {sideToMove} to move · vs {position.opponentUsername} · {formatDate(position.playedAt)}
           </p>
           <MotifTags tags={position.motifs} />
+          <ReviewStatusPill position={position} />
           {message && <Notice tone="error">{message}</Notice>}
           {checkMove.isPending && <Notice tone="busy">Checking your move…</Notice>}
         </div>
@@ -269,6 +274,25 @@ function PracticeBoard({ position, number, total, onNext }: BoardProps) {
       </div>
     </div>
   )
+}
+
+// The position named by ?game=&ply=, or the first one when there is none or it is not in the list.
+function startIndex(positions: PracticePosition[], searchParams: URLSearchParams) {
+  const gameId = Number(searchParams.get('game'))
+  const ply = Number(searchParams.get('ply'))
+  const found = positions.findIndex((position) => position.gameId === gameId && position.ply === ply)
+  return Math.max(found, 0)
+}
+
+// Where the position stands in the review schedule (docs/contracts/training.md).
+function ReviewStatusPill({ position }: { position: PracticePosition }) {
+  if (position.reviewStatus === 'due') {
+    return <span className="pill pill-due review-status">Due today</span>
+  }
+  if (position.reviewStatus === 'new' || !position.dueOn) {
+    return <span className="pill review-status">New</span>
+  }
+  return <span className="pill pill-win review-status">Next review {formatDay(position.dueOn)}</span>
 }
 
 function MotifFilter({ motif, onChange }: { motif: MotifId | null; onChange: (motif: MotifId | null) => void }) {

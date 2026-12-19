@@ -16,6 +16,7 @@ export default function Layout() {
               Games
             </NavLink>
             <NavLink to="/summary">Summary</NavLink>
+            <NavLink to="/training">Training</NavLink>
             <NavLink to="/practice">Practice</NavLink>
             <NavLink to="/drills">Drills</NavLink>
             <NavLink to="/puzzles">Puzzles</NavLink>
