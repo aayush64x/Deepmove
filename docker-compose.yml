@@ -54,7 +54,8 @@ services:
       PGUSER: deepmove
       PGPASSWORD: deepmove
     volumes:
-      - ${HOME}/deepmove-backups:/backups
+      # Windows may have no HOME: then the backups go into this folder.
+      - ${HOME:-.}/deepmove-backups:/backups
       - ./docker/backup.sh:/backup.sh:ro
     entrypoint: ["sh", "/backup.sh"]
 

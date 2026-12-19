@@ -4,8 +4,8 @@ PRD 3.7 "Training Recommendations", built only from what exists: Practice positi
 (practice.md), Drills (drills.md) and Lichess theme links (the Puzzles page). No new data source,
 no LLM.
 
-"Today" and every day boundary below are counted in `deepmove.insights.time-zone`
-(America/Chicago by default), the same zone as the Insights page.
+"Today" and every day boundary below are counted in the player's time zone (players.md), the same
+zone as the Insights page.
 
 ## Review schedule for Practice (Leitner boxes)
 
@@ -72,8 +72,8 @@ player works through it. It holds, in this order:
    ("Played {n} times, not won yet."); otherwise the first drill never finished ("New drill: {goal
    text}."). None when every drill is won.
 3. 1 `theme`: a Lichess training theme. The candidates are the game phase with the most blunders
-   (when there is one: "Most of your blunders are in the {phase} ({n} of {total}).") and the fixed
-   core `hangingPiece`, `fork`, `mateIn1` (reasons as on the Puzzles page). The day picks one:
+   (when there is one: "Most of your blunders are in the {phase} ({n} of {total}).") and the three
+   core themes for the player's latest rating (players.md; reasons as on the Puzzles page). The day picks one:
    candidate number `epochDay % candidates`.
 
 `done`:

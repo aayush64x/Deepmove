@@ -1,17 +1,25 @@
 # Deepmove
 
-A personal chess improvement app: imports your 10-minute Chess.com games,
-analyzes them with Stockfish, and shows where your games turned.
+A free chess improvement app for anyone who plays on Chess.com. It imports your games,
+analyzes every move with Stockfish, finds the mistakes you keep making, and turns them into
+practice positions, drills and a short training plan for each day. No Chess.com subscription
+and no account needed: it runs on your own computer and your games stay there.
 
 ## Run it (everyday use)
 
-You only need Docker Desktop. From this folder:
+You only need [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Mac, Windows or
+Linux) and this folder (`git clone https://github.com/aayush64x/Deepmove.git`). From this folder:
 
 ```
 docker compose up -d --build
 ```
 
-Then open http://localhost:8088.
+Then open http://localhost:8088, enter your Chess.com username, pick the kinds of games to
+import (bullet, blitz, rapid, daily) and, if you like, a rating goal. Then import your games.
+The first analysis takes a few minutes; every later import is analyzed as it arrives.
+
+Several people can use the same copy: each Chess.com username keeps its own games and settings.
+Switch on the account page. There are no passwords, so only share it with people you trust.
 
 This starts PostgreSQL, the backend (with Stockfish 19 inside), the web page and a daily backup.
 They all restart by themselves whenever Docker Desktop starts. To have it always on, turn on
@@ -19,7 +27,7 @@ Docker Desktop > Settings > General > "Start Docker Desktop when you sign in to 
 
 - Update: `git pull`, then the same `docker compose up -d --build`.
 - Stop: `docker compose stop` (your data stays). Start again with `docker compose up -d`.
-- Backups: once a day into `~/deepmove-backups` (the newest 7 `deepmove-*.dump` files are kept).
+- Backups: once a day into the `deepmove-backups` folder in your home folder (the newest 7 `deepmove-*.dump` files are kept).
   Restore one: `docker compose stop backend`, then
   `docker compose exec -T postgres pg_restore -U deepmove -d deepmove --clean --if-exists < ~/deepmove-backups/FILE.dump`,
   then `docker compose start backend`.

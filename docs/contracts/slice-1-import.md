@@ -1,7 +1,7 @@
 # Slice 1 contract, part 2: Import and replay
 
-Only standard 10-minute games are imported: `rules = "chess"` and `time_control = "600"`.
-Both values are settings in `application.yml` (`deepmove.import.rules`, `deepmove.import.time-control`).
+Only standard chess (`rules = "chess"`, `deepmove.import.rules` in `application.yml`) in one of the
+current player's time classes is imported (players.md). This slice first imported 10-minute games only.
 
 ## POST /api/sync
 

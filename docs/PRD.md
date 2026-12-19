@@ -1,10 +1,12 @@
 # Product Requirements Document (PRD)
-## Personal Chess Improvement Platform
+## Chess Improvement Platform
 
-**Version:** 1.1
-**Status:** MVP built (phases 1 to 3); future features listed in section 13
-**Product Type:** Personal Web Application
-**Primary Goal:** Help a chess player improve from approximately 500 Elo to 1500 Elo through personalized analysis, historical performance tracking, and adaptive training.
+**Version:** 1.2
+**Status:** MVP built (phases 1 to 3); open to any player since 1.2; future features listed in section 13
+**Product Type:** Self-hosted Web Application (each player runs it on their own computer)
+**Primary Goal:** Help any Chess.com player improve, without paying for a Chess.com subscription, through personalized analysis, historical performance tracking, and adaptive training.
+
+> **1.2 change:** the app started as one player's tool (around 500 Elo, aiming for 1500, 10-minute games only). Since 1.2 every player picks their own time classes, rating goal and time zone, advice follows their rating, and each Chess.com username keeps its own data (docs/contracts/players.md). Text below that still speaks of one 500 Elo player describes where the product started. Hosting it for many players with accounts is a possible later step.
 
 ---
 
@@ -48,11 +50,11 @@ The application addresses this problem by connecting game analysis, historical p
 
 ## 1.4 Target User
 
-**Primary user:** A beginner-to-intermediate chess player currently around 500 Elo who wants to reach 1500 Elo.
+**Primary user:** Any Chess.com player who wants to improve and does not want to pay for a Chess.com subscription. Beginners and club players gain the most, because their games are decided by repeated, trainable mistakes.
 
-The application is initially designed for a single player.
+Each person runs their own copy. One copy can hold several players: every Chess.com username has its own games and settings (time classes, rating goal, time zone), with no accounts or passwords.
 
-Future versions may support multiple users and personalized profiles.
+Future versions may be hosted for many players, with real user accounts.
 
 ---
 

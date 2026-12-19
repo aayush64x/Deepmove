@@ -9,7 +9,7 @@ games end. Built only from imported games and the stored analysis; nothing new i
 {
   "gamesTotal": 20,
   "gamesAnalyzed": 18,
-  "timeZone": "America/Chicago",
+  "timeZone": "Europe/Paris",
   "byColor": [
     { "color": "white", "games": 10, "wins": 5, "losses": 4, "draws": 1, "winRate": 50.0,
       "analyzedGames": 9, "blundersPerGame": 1.2 },
@@ -65,9 +65,8 @@ Sections:
   - `middlegame`: everything else.
   `blunders` and `mistakes` are counts of the player's moves with that label.
 - `byTimeOfDay`: always `morning` (6:00–11:59), `afternoon` (12:00–17:59), `evening` (18:00–23:59),
-  `night` (0:00–5:59), by the hour `games.played_at` falls in, in the time zone setting
-  `deepmove.insights.time-zone` (default `America/Chicago`). `played_at` is when the game ended.
-  `timeZone` echoes the setting.
+  `night` (0:00–5:59), by the hour `games.played_at` falls in, in the player's time zone
+  (players.md). `played_at` is when the game ended. `timeZone` echoes the setting.
 - `byResultReason`: Chess.com result codes (`games.result_reason`, e.g. `resigned`, `checkmated`,
   `timeout`, `abandoned`). For wins the code is how the opponent lost; for losses, how the player
   lost. Most games first, then by reason. A missing code is `"unknown"`.
